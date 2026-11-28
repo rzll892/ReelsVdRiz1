@@ -1,0 +1,3073 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>16-Bit Pixel Art B-Roll Generator</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: #090b0e;
+      color: #e4e6eb;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      gap: 32px;
+      flex-wrap: wrap;
+    }
+
+    .preview-stage {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      max-width: calc(100vw - 480px);
+      min-width: 280px;
+    }
+
+    .preview-container {
+      position: relative;
+      height: min(85vh, 760px);
+      max-width: 100%;
+      aspect-ratio: 9 / 16;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+      border: 1px solid #222630;
+      transition: aspect-ratio 0.2s ease;
+    }
+
+    @media (max-width: 920px) {
+      .preview-stage {
+        max-width: 94vw;
+      }
+      .preview-container {
+        height: min(68vh, 620px);
+      }
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .controls {
+      width: 405px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #12151b;
+      padding: 20px 22px;
+      border-radius: 14px;
+      border: 1px solid #222630;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .controls h2 {
+      font-size: 16px;
+      font-weight: 600;
+      color: #ffffff;
+      letter-spacing: 0.2px;
+    }
+
+    .mini-btn {
+      width: auto;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 500;
+      background: #191d25;
+      color: #b8c0cc;
+      border: 1px solid #2a2f3a;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover {
+      border-color: #5c7099;
+      color: #ffffff;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .preset-btn {
+      padding: 7px 8px;
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 7px;
+      background: #191d25;
+      color: #c9cdd1;
+      border: 1px solid #2a2f3a;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: #5c7099;
+      color: #ffffff;
+    }
+
+    .preset-btn.active {
+      background: #252d3d;
+      color: #ffffff;
+      border-color: #7c92bd;
+    }
+
+    .group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    label {
+      font-size: 12px;
+      color: #9ba1a6;
+    }
+
+    .val-badge {
+      font-size: 11px;
+      color: #d0d5dd;
+      font-variant-numeric: tabular-nums;
+    }
+
+    select, input[type="text"], textarea, button {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1px solid #2a2f3a;
+      background: #191d25;
+      color: #f0f2f5;
+      font-size: 13px;
+      outline: none;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #7c92bd;
+      cursor: pointer;
+      height: 6px;
+      background: #191d25;
+      border-radius: 4px;
+      margin: 4px 0;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 66px;
+      line-height: 1.45;
+    }
+
+    select:focus, input[type="text"]:focus, textarea:focus {
+      border-color: #5c7099;
+    }
+
+    .checkbox-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 2px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: #c9cdd1;
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: auto;
+      accent-color: #7c92bd;
+    }
+
+    .audio-box {
+      background: #161a22;
+      border: 1px solid #252a36;
+      border-radius: 8px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .btn-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    button {
+      background: #e6e8ec;
+      color: #090b0e;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    button.secondary {
+      background: #1e232d;
+      color: #d0d5dd;
+      border: 1px solid #2e3442;
+      font-weight: 500;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    button:disabled {
+      background: #353a46;
+      color: #9ba1a6;
+      cursor: not-allowed;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: #787e85;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="preview-stage">
+    <div id="previewContainer" class="preview-container">
+      <canvas id="reelsCanvas" width="1080" height="1920"></canvas>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="header-bar">
+      <h2>Pixel Art B-Roll Generator</h2>
+      <button type="button" id="resetAllBtn" class="mini-btn" title="Kembalikan semua pengaturan ke awal">Reset Default</button>
+    </div>
+
+    <div class="group">
+      <label>Preset Gaya Cepat</label>
+      <div class="preset-grid">
+        <button type="button" id="presetMinimalBtn" class="preset-btn">Minimalis</button>
+        <button type="button" id="presetCinematicBtn" class="preset-btn">Sinematik</button>
+        <button type="button" id="presetRetroBtn" class="preset-btn">Retro</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <label for="aspectSelect">Rasio & Resolusi Kanvas</label>
+      <select id="aspectSelect">
+        <option value="9:16" selected>9:16 Reels / Story (1080×1920)</option>
+        <option value="4:5">4:5 Feed Portrait (1080×1350)</option>
+        <option value="1:1">1:1 Feed Square (1080×1080)</option>
+      </select>
+    </div>
+
+    <div class="row-2">
+      <div class="group">
+        <label for="sceneSelect">Template Latar (15 Scene)</label>
+        <select id="sceneSelect">
+          <optgroup label="Tempat & Siluet Aktivitas">
+            <option value="cafe" selected>1. Kafe Pojok Jalan Malam</option>
+            <option value="overpass">2. Jembatan Penyeberangan</option>
+            <option value="library">3. Sudut Baca Perpustakaan</option>
+            <option value="platform">4. Peron Stasiun Sepi</option>
+            <option value="balcony">5. Balkon & Tanaman Malam</option>
+            <option value="busstop">6. Halte Bus Malam</option>
+            <option value="room">7. Kamar Malam & Laptop</option>
+            <option value="rooftop">8. Atap Kota & Siluet</option>
+            <option value="train">9. Jendela Kereta Malam</option>
+            <option value="kos">10. Kamar Kos & Lampu Tidur</option>
+            <option value="alley">11. Gang Malam & Lampu Jalan</option>
+          </optgroup>
+          <optgroup label="Pemandangan Alam & Pesisir">
+            <option value="lighthouse">12. Pantai & Mercusuar</option>
+            <option value="pier">13. Dermaga Tepi Laut</option>
+            <option value="forest">14. Hutan Pinus & Kunang</option>
+            <option value="lake">15. Danau & Perbukitan</option>
+          </optgroup>
+        </select>
+      </div>
+
+      <div class="group">
+        <label for="paletteSelect">Palet Warna (5 Tema)</label>
+        <select id="paletteSelect">
+          <option value="navy">Midnight Navy</option>
+          <option value="mono">Monochrome Noir</option>
+          <option value="dusk">Deep Indigo</option>
+          <option value="sunset">Warm Sunset (Senja Hangat)</option>
+          <option value="sage">Forest Sage (Hutan Malam)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div class="group">
+        <label for="fontSelect">Tipografi</label>
+        <select id="fontSelect">
+          <option value="sans">Modern Sans</option>
+          <option value="mono">Retro Mono</option>
+        </select>
+      </div>
+
+      <div class="group">
+        <label for="alignSelect">Perataan Teks</label>
+        <select id="alignSelect">
+          <option value="center" selected>Tengah (Center)</option>
+          <option value="left">Rata Kiri (Left)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div class="group">
+        <div class="label-row">
+          <label for="fontSizeSlider">Ukuran Font</label>
+          <span id="fontSizeVal" class="val-badge">42px</span>
+        </div>
+        <input type="range" id="fontSizeSlider" min="28" max="68" value="42">
+      </div>
+
+      <div class="group">
+        <div class="label-row">
+          <label for="posYSlider">Posisi Tinggi</label>
+          <span id="posYVal" class="val-badge">39%</span>
+        </div>
+        <input type="range" id="posYSlider" min="18" max="76" value="39">
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div class="group">
+        <div class="label-row">
+          <label for="lineSpacingSlider">Jarak Baris</label>
+          <span id="lineSpacingVal" class="val-badge">1.50x</span>
+        </div>
+        <input type="range" id="lineSpacingSlider" min="1.15" max="2.20" step="0.05" value="1.50">
+      </div>
+
+      <div class="group">
+        <div class="label-row">
+          <label for="darknessSlider">Kegelapan Overlay</label>
+          <span id="darknessVal" class="val-badge">35%</span>
+        </div>
+        <input type="range" id="darknessSlider" min="0" max="85" value="35">
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="label-row">
+        <label for="quoteInput">Teks Kata-Kata (apit *kata* untuk aksen warna)</label>
+        <button type="button" id="randomQuoteBtn" class="mini-btn">Acak Kalimat</button>
+      </div>
+      <textarea id="quoteInput">Makin ke sini, ternyata yang dicari bukan lagi suasana yang ramai, tapi pikiran yang *tenang*.</textarea>
+    </div>
+
+    <div class="row-2">
+      <div class="group">
+        <label for="textAnimSelect">Animasi Teks</label>
+        <select id="textAnimSelect">
+          <option value="stagger" selected>Muncul Per Baris</option>
+          <option value="typewriter">Mesin Ketik (Typewriter)</option>
+          <option value="none">Statis (Langsung Muncul)</option>
+        </select>
+      </div>
+
+      <div class="group">
+        <label for="watermarkInput">Watermark Akun (Auto-Save)</label>
+        <input type="text" id="watermarkInput" placeholder="Contoh: @catatankecil">
+      </div>
+    </div>
+
+    <div class="audio-box">
+      <label class="checkbox-row">
+        <input type="checkbox" id="rainAudio">
+        Suara Hujan Ambient (Web Audio, ikut terekam)
+      </label>
+      <div class="group">
+        <div class="label-row">
+          <label for="rainVolSlider">Volume Audio Hujan</label>
+          <span id="rainVolVal" class="val-badge">45%</span>
+        </div>
+        <input type="range" id="rainVolSlider" min="5" max="100" value="45">
+      </div>
+    </div>
+
+    <div class="checkbox-list">
+      <label class="checkbox-row">
+        <input type="checkbox" id="cameraSway" checked>
+        Gerakan Kamera Napas Halus (Subtle Camera Sway)
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="pixelRain">
+        Hujan Rintik Piksel (Pixel Rain)
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="filmGrain" checked>
+        Efek Film Grain & Debu Cahaya Tipis
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="loopFadeOut" checked>
+        Fade-out teks di 1 detik terakhir (mulus untuk Loop)
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="showDivider" checked>
+        Garis pemisah horizontal tipis di atas teks
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="showText" checked>
+        Tampilkan teks di video
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="safeZone">
+        Pratinjau garis Safe Zone Instagram
+      </label>
+    </div>
+
+    <div class="group">
+      <label for="durationSelect">Durasi Rekam</label>
+      <select id="durationSelect">
+        <option value="6">6 Detik</option>
+        <option value="8" selected>8 Detik (Standar Reels)</option>
+        <option value="10">10 Detik</option>
+      </select>
+    </div>
+
+    <div class="btn-row">
+      <div class="btn-grid-2">
+        <button type="button" id="replayBtn" class="secondary">Ulang Animasi</button>
+        <button type="button" id="pngBtn" class="secondary">Unduh Cover PNG</button>
+      </div>
+      <button type="button" id="recordBtn">Rekam & Unduh Video</button>
+    </div>
+    <p id="codecHint" class="hint">Semua pengaturan & watermark otomatis tersimpan. Klik dua kali pada slider mana pun untuk reset.</p>
+  </div>
+
+  <script>
+    const previewContainer = document.getElementById('previewContainer');
+    const canvas = document.getElementById('reelsCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const presetMinimalBtn = document.getElementById('presetMinimalBtn');
+    const presetCinematicBtn = document.getElementById('presetCinematicBtn');
+    const presetRetroBtn = document.getElementById('presetRetroBtn');
+    const aspectSelect = document.getElementById('aspectSelect');
+    const sceneSelect = document.getElementById('sceneSelect');
+    const paletteSelect = document.getElementById('paletteSelect');
+    const fontSelect = document.getElementById('fontSelect');
+    const alignSelect = document.getElementById('alignSelect');
+    const fontSizeSlider = document.getElementById('fontSizeSlider');
+    const fontSizeVal = document.getElementById('fontSizeVal');
+    const posYSlider = document.getElementById('posYSlider');
+    const posYVal = document.getElementById('posYVal');
+    const lineSpacingSlider = document.getElementById('lineSpacingSlider');
+    const lineSpacingVal = document.getElementById('lineSpacingVal');
+    const darknessSlider = document.getElementById('darknessSlider');
+    const darknessVal = document.getElementById('darknessVal');
+    const quoteInput = document.getElementById('quoteInput');
+    const randomQuoteBtn = document.getElementById('randomQuoteBtn');
+    const textAnimSelect = document.getElementById('textAnimSelect');
+    const watermarkInput = document.getElementById('watermarkInput');
+    const rainAudio = document.getElementById('rainAudio');
+    const rainVolSlider = document.getElementById('rainVolSlider');
+    const rainVolVal = document.getElementById('rainVolVal');
+    const cameraSway = document.getElementById('cameraSway');
+    const pixelRain = document.getElementById('pixelRain');
+    const filmGrain = document.getElementById('filmGrain');
+    const loopFadeOut = document.getElementById('loopFadeOut');
+    const showDivider = document.getElementById('showDivider');
+    const showText = document.getElementById('showText');
+    const safeZone = document.getElementById('safeZone');
+    const durationSelect = document.getElementById('durationSelect');
+    const replayBtn = document.getElementById('replayBtn');
+    const pngBtn = document.getElementById('pngBtn');
+    const recordBtn = document.getElementById('recordBtn');
+    const resetAllBtn = document.getElementById('resetAllBtn');
+    const codecHint = document.getElementById('codecHint');
+
+    // Konfigurasi Rasio Kanvas (9:16, 4:5, 1:1)
+    const ASPECT_CONFIGS = {
+      '9:16': { width: 1080, height: 1920, cssRatio: '9 / 16', fileTag: '9x16' },
+      '4:5':  { width: 1080, height: 1350, cssRatio: '4 / 5',  fileTag: '4x5'  },
+      '1:1':  { width: 1080, height: 1080, cssRatio: '1 / 1',  fileTag: '1x1'  }
+    };
+
+    // Preset Gaya Cepat: Minimalis, Sinematik, Retro
+    const STYLE_PRESETS = {
+      minimal: {
+        btn: presetMinimalBtn,
+        palette: 'mono',
+        font: 'sans',
+        fontSize: 40,
+        lineSpacing: '1.50',
+        darkness: 30,
+        textAnim: 'stagger',
+        cameraSway: false,
+        filmGrain: false,
+        showDivider: true,
+        loopFadeOut: true
+      },
+      cinematic: {
+        btn: presetCinematicBtn,
+        palette: 'navy',
+        font: 'sans',
+        fontSize: 44,
+        lineSpacing: '1.55',
+        darkness: 52,
+        textAnim: 'stagger',
+        cameraSway: true,
+        filmGrain: true,
+        showDivider: true,
+        loopFadeOut: true
+      },
+      retro: {
+        btn: presetRetroBtn,
+        palette: 'dusk',
+        font: 'mono',
+        fontSize: 40,
+        lineSpacing: '1.45',
+        darkness: 42,
+        textAnim: 'typewriter',
+        cameraSway: true,
+        filmGrain: true,
+        showDivider: false,
+        loopFadeOut: true
+      }
+    };
+
+    let activePresetKey = null;
+
+    function refreshPresetButtons() {
+      Object.entries(STYLE_PRESETS).forEach(([key, cfg]) => {
+        cfg.btn.classList.toggle('active', activePresetKey === key);
+      });
+    }
+
+    function applyStylePreset(key) {
+      const preset = STYLE_PRESETS[key];
+      if (!preset) return;
+
+      paletteSelect.value = preset.palette;
+      fontSelect.value = preset.font;
+      fontSizeSlider.value = preset.fontSize;
+      lineSpacingSlider.value = preset.lineSpacing;
+      darknessSlider.value = preset.darkness;
+      textAnimSelect.value = preset.textAnim;
+      cameraSway.checked = preset.cameraSway;
+      filmGrain.checked = preset.filmGrain;
+      showDivider.checked = preset.showDivider;
+      loopFadeOut.checked = preset.loopFadeOut;
+
+      activePresetKey = key;
+      refreshPresetButtons();
+      syncAllLabels();
+      resetTextAnimation(true);
+      saveSettings();
+    }
+
+    let W = 1080;
+    let H = 1920;
+
+    // Kanvas piksel master (135x240 -> skala integer 8x per piksel)
+    const PW = 135;
+    const PH = 240;
+    const pCanvas = document.createElement('canvas');
+    pCanvas.width = PW;
+    pCanvas.height = PH;
+    const pCtx = pCanvas.getContext('2d');
+
+    let frame = 0;
+    let animStartTime = performance.now();
+    let isRecording = false;
+    let previewLoopOnce = false;
+    let isExportingPng = false;
+    let activeMoonOffsetY = 0;
+
+    const STORAGE_KEY = 'broll_pixel_reels_settings_v3';
+
+    // --- Deteksi Format Ekspor Video Terbaik (MP4 jika didukung, fallback ke WebM) ---
+    function getRecorderProfile(includeAudio) {
+      if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
+        return { mimeType: '', ext: 'webm', label: 'WebM' };
+      }
+
+      const mp4Candidates = includeAudio
+        ? [
+            'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+            'video/mp4;codecs=avc1.4d401f,mp4a.40.2',
+            'video/mp4'
+          ]
+        : [
+            'video/mp4;codecs=avc1.42E01E',
+            'video/mp4;codecs=avc1.4d401f',
+            'video/mp4'
+          ];
+
+      for (const mime of mp4Candidates) {
+        if (MediaRecorder.isTypeSupported(mime)) {
+          return { mimeType: mime, ext: 'mp4', label: 'MP4' };
+        }
+      }
+
+      const webmCandidates = includeAudio
+        ? [
+            'video/webm;codecs=vp9,opus',
+            'video/webm;codecs=vp8,opus',
+            'video/webm'
+          ]
+        : [
+            'video/webm;codecs=vp9',
+            'video/webm;codecs=vp8',
+            'video/webm'
+          ];
+
+      for (const mime of webmCandidates) {
+        if (MediaRecorder.isTypeSupported(mime)) {
+          return { mimeType: mime, ext: 'webm', label: 'WebM' };
+        }
+      }
+
+      return { mimeType: '', ext: 'webm', label: 'WebM' };
+    }
+
+    function updateCodecUiHint() {
+      const profile = getRecorderProfile(rainAudio.checked);
+      const formatText = profile.ext === 'mp4'
+        ? 'Format rekam aktif: MP4 (didukung browser ini)'
+        : 'Format rekam aktif: WebM (MP4 tidak didukung browser ini, otomatis fallback)';
+
+      recordBtn.textContent = `Rekam & Unduh Video (${profile.label})`;
+      codecHint.textContent = `${formatText}. Klik dua kali pada slider mana pun untuk reset.`;
+    }
+
+    // --- Partikel Debu Cahaya Melayang ---
+    const dustMotes = Array.from({ length: 16 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: 1.5 + Math.random() * 2.2,
+      vx: (Math.random() - 0.5) * 0.35,
+      vy: -0.25 - Math.random() * 0.45,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.02 + Math.random() * 0.025
+    }));
+
+    function applyAspectRatio() {
+      const cfg = ASPECT_CONFIGS[aspectSelect.value] || ASPECT_CONFIGS['9:16'];
+      W = cfg.width;
+      H = cfg.height;
+      canvas.width = W;
+      canvas.height = H;
+      previewContainer.style.aspectRatio = cfg.cssRatio;
+
+      dustMotes.forEach(m => {
+        if (m.y > H) m.y = Math.random() * H;
+      });
+    }
+
+    // Menentukan area potong vertikal (srcY, srcH) & posisi bulan agar semua objek tetap utuh di 4:5 & 1:1
+    function getSceneViewport(scene, aspect) {
+      if (aspect === '9:16') {
+        return { srcY: 0, srcH: 240, moonOffsetY: 0 };
+      }
+
+      if (aspect === '4:5') {
+        if (scene === 'train') {
+          return { srcY: 26, srcH: 169, moonOffsetY: 0 };
+        }
+        if (scene === 'room' || scene === 'library' || scene === 'kos') {
+          return { srcY: 48, srcH: 169, moonOffsetY: 16 };
+        }
+        if (scene === 'overpass') {
+          return { srcY: 66, srcH: 169, moonOffsetY: 44 };
+        }
+        return { srcY: 54, srcH: 169, moonOffsetY: 34 };
+      }
+
+      if (scene === 'train') {
+        return { srcY: 44, srcH: 135, moonOffsetY: 12 };
+      }
+      if (scene === 'room' || scene === 'library' || scene === 'kos') {
+        return { srcY: 82, srcH: 135, moonOffsetY: 0 };
+      }
+      if (scene === 'overpass') {
+        return { srcY: 100, srcH: 135, moonOffsetY: 76 };
+      }
+      if (scene === 'alley') {
+        return { srcY: 88, srcH: 135, moonOffsetY: 66 };
+      }
+      return { srcY: 86, srcH: 135, moonOffsetY: 66 };
+    }
+
+    // --- Stok Kalimat Reflektif (Quote Bank) ---
+    const quoteBank = [
+      'Makin ke sini, ternyata yang dicari bukan lagi suasana yang ramai, tapi pikiran yang *tenang*.',
+      'Tidak semua hal harus selesai malam ini. Beberapa cukup *diikhlaskan*, lalu tidur.',
+      'Dewasa itu sering kali tentang pulang dengan kepala penuh, tapi tetap memilih untuk *diam*.',
+      'Ada fase di mana kita tidak lagi ingin menjelaskan apa pun, cukup ingin *dimengerti* tanpa banyak kata.',
+      'Pelan-pelan saja. Yang terpenting arahnya masih *benar*, bukan siapa yang paling cepat sampai.',
+      'Malam selalu punya cara paling jujur untuk mengingatkan hal-hal yang seharian kita *hindari*.',
+      'Tidak apa-apa kalau hari ini cuma sanggup bertahan. Besok kita coba *lagi*.',
+      'Terkadang obat paling manjur bukan nasihat panjang, melainkan duduk sebentar tanpa *gangguan*.',
+      'Makin dewasa, lingkaran makin kecil, obrolan makin singkat, tapi rasa *nyaman* makin mahal.',
+      'Jangan terlalu keras pada diri sendiri. Kamu sedang belajar menjalani hidup yang baru pertama kali *dicoba*.',
+      'Hujan selalu jatuh tanpa tergesa, seolah tahu setiap hal punya *waktunya* sendiri.',
+      'Jauh dari keramaian bukan berarti kesepian. Kadang itu satu-satunya cara untuk kembali *utuh*.',
+      'Banyak hal yang dulu mati-matian dikejar, sekarang justru terasa biasa saja setelah *terlewati*.',
+      'Istirahat bukan tanda menyerah, melainkan cara menjaga api tetap *menyala* untuk esok hari.',
+      'Semoga hal-hal baik yang sedang kamu usahakan diam-diam, segera menemukan jalan *pulangnya*.'
+    ];
+
+    // --- Generator Suara Hujan Ambient (Web Audio API) ---
+    let audioCtx = null;
+    let rainGainNode = null;
+    let audioDestNode = null;
+    let isAudioEngineReady = false;
+
+    function initRainAudioEngine() {
+      if (isAudioEngineReady) return;
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+
+      audioCtx = new AudioContextClass();
+
+      const sampleRate = audioCtx.sampleRate;
+      const bufferSize = sampleRate * 4;
+      const noiseBuffer = audioCtx.createBuffer(2, bufferSize, sampleRate);
+
+      for (let ch = 0; ch < 2; ch++) {
+        const output = noiseBuffer.getChannelData(ch);
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          let sample = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.045;
+          b6 = white * 0.115926;
+
+          if (Math.random() < 0.00045) {
+            sample += (Math.random() * 2 - 1) * 0.16;
+          }
+          output[i] = sample;
+        }
+      }
+
+      const noiseSource = audioCtx.createBufferSource();
+      noiseSource.buffer = noiseBuffer;
+      noiseSource.loop = true;
+
+      const highpass = audioCtx.createBiquadFilter();
+      highpass.type = 'highpass';
+      highpass.frequency.value = 170;
+
+      const lowpass = audioCtx.createBiquadFilter();
+      lowpass.type = 'lowpass';
+      lowpass.frequency.value = 1150;
+      lowpass.Q.value = 0.65;
+
+      rainGainNode = audioCtx.createGain();
+      rainGainNode.gain.value = 0;
+
+      audioDestNode = audioCtx.createMediaStreamDestination();
+
+      noiseSource.connect(highpass);
+      highpass.connect(lowpass);
+      lowpass.connect(rainGainNode);
+      rainGainNode.connect(audioCtx.destination);
+      rainGainNode.connect(audioDestNode);
+
+      noiseSource.start(0);
+      isAudioEngineReady = true;
+    }
+
+    function updateRainAudioState() {
+      const vol = parseInt(rainVolSlider.value, 10) / 100;
+      rainVolVal.textContent = `${rainVolSlider.value}%`;
+
+      if (rainAudio.checked) {
+        initRainAudioEngine();
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        if (rainGainNode && audioCtx) {
+          rainGainNode.gain.setTargetAtTime(vol * 0.42, audioCtx.currentTime, 0.08);
+        }
+      } else if (rainGainNode && audioCtx) {
+        rainGainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
+      }
+    }
+
+    // --- Auto-Save & Load Pengaturan (localStorage) ---
+    function saveSettings() {
+      try {
+        const data = {
+          preset: activePresetKey,
+          aspect: aspectSelect.value,
+          scene: sceneSelect.value,
+          palette: paletteSelect.value,
+          font: fontSelect.value,
+          align: alignSelect.value,
+          fontSize: fontSizeSlider.value,
+          posY: posYSlider.value,
+          lineSpacing: lineSpacingSlider.value,
+          darkness: darknessSlider.value,
+          quote: quoteInput.value,
+          textAnim: textAnimSelect.value,
+          watermark: watermarkInput.value,
+          rainAudio: rainAudio.checked,
+          rainVol: rainVolSlider.value,
+          cameraSway: cameraSway.checked,
+          pixelRain: pixelRain.checked,
+          filmGrain: filmGrain.checked,
+          loopFadeOut: loopFadeOut.checked,
+          showDivider: showDivider.checked,
+          showText: showText.checked,
+          safeZone: safeZone.checked,
+          duration: durationSelect.value
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {}
+    }
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('broll_pixel_reels_settings_v2');
+        if (!raw) return;
+        const data = JSON.parse(raw);
+
+        if (data.preset && STYLE_PRESETS[data.preset]) {
+          activePresetKey = data.preset;
+        }
+        if (data.aspect && ASPECT_CONFIGS[data.aspect]) aspectSelect.value = data.aspect;
+        if (data.scene) sceneSelect.value = data.scene;
+        if (data.palette && palettes[data.palette]) paletteSelect.value = data.palette;
+        if (data.font) fontSelect.value = data.font;
+        if (data.align) alignSelect.value = data.align;
+        if (data.fontSize) fontSizeSlider.value = data.fontSize;
+        if (data.posY) posYSlider.value = data.posY;
+        if (data.lineSpacing) lineSpacingSlider.value = data.lineSpacing;
+        if (data.darkness !== undefined) darknessSlider.value = data.darkness;
+        if (data.quote !== undefined) quoteInput.value = data.quote;
+        if (data.textAnim) textAnimSelect.value = data.textAnim;
+        if (data.watermark !== undefined) watermarkInput.value = data.watermark;
+        if (data.rainVol) rainVolSlider.value = data.rainVol;
+        if (typeof data.cameraSway === 'boolean') cameraSway.checked = data.cameraSway;
+        if (typeof data.pixelRain === 'boolean') pixelRain.checked = data.pixelRain;
+        if (typeof data.filmGrain === 'boolean') filmGrain.checked = data.filmGrain;
+        if (typeof data.loopFadeOut === 'boolean') loopFadeOut.checked = data.loopFadeOut;
+        if (typeof data.showDivider === 'boolean') showDivider.checked = data.showDivider;
+        if (typeof data.showText === 'boolean') showText.checked = data.showText;
+        if (typeof data.safeZone === 'boolean') safeZone.checked = data.safeZone;
+        if (data.duration) durationSelect.value = data.duration;
+        if (typeof data.rainAudio === 'boolean') rainAudio.checked = false;
+      } catch (e) {}
+    }
+
+    function syncAllLabels() {
+      fontSizeVal.textContent = `${fontSizeSlider.value}px`;
+      posYVal.textContent = `${posYSlider.value}%`;
+      lineSpacingVal.textContent = `${parseFloat(lineSpacingSlider.value).toFixed(2)}x`;
+      darknessVal.textContent = `${darknessSlider.value}%`;
+      rainVolVal.textContent = `${rainVolSlider.value}%`;
+    }
+
+    // Matriks Bayer 4x4 untuk dithering 16-bit
+    const bayer4 = [
+      [ 0,  8,  2, 10],
+      [12,  4, 14,  6],
+      [ 3, 11,  1,  9],
+      [15,  7, 13,  5]
+    ];
+
+    // 5 Palet Warna Minimalis Terpadu untuk Semua Template
+    const palettes = {
+      navy: {
+        sky: ['#070a12', '#0d1424', '#162238', '#23334d', '#344763'],
+        moon: '#dce4f0',
+        starBright: '#e6edf7',
+        starDim: '#5c6f8c',
+        cloud: '#1c2940',
+        cloudHighlight: '#2b3d5c',
+        farLayer: '#121b2b',
+        midLayer: '#0b101c',
+        foreDark: '#05080f',
+        waterBase: '#070b14',
+        waterRipple: '#1d2c45',
+        moonReflect: '#8fa6c7',
+        accentGlow: '#bfa773',
+        accentDim: '#5e5646'
+      },
+      mono: {
+        sky: ['#080808', '#141414', '#222222', '#333333', '#474747'],
+        moon: '#f0f0f0',
+        starBright: '#ffffff',
+        starDim: '#6e6e6e',
+        cloud: '#262626',
+        cloudHighlight: '#3b3b3b',
+        farLayer: '#1a1a1a',
+        midLayer: '#0f0f0f',
+        foreDark: '#050505',
+        waterBase: '#080808',
+        waterRipple: '#242424',
+        moonReflect: '#a8a8a8',
+        accentGlow: '#d4d4d4',
+        accentDim: '#5c5c5c'
+      },
+      dusk: {
+        sky: ['#090812', '#141126', '#231b3d', '#362752', '#4d3666'],
+        moon: '#ede6f5',
+        starBright: '#f5effc',
+        starDim: '#6e5c85',
+        cloud: '#291f45',
+        cloudHighlight: '#3d2f63',
+        farLayer: '#18122e',
+        midLayer: '#0e0a1c',
+        foreDark: '#06040d',
+        waterBase: '#080612',
+        waterRipple: '#261e42',
+        moonReflect: '#a896bd',
+        accentGlow: '#cfa882',
+        accentDim: '#634f44'
+      },
+      sunset: {
+        sky: ['#140b14', '#2b151e', '#4f2228', '#7d382c', '#ab5634'],
+        moon: '#f7e4cf',
+        starBright: '#fff1e0',
+        starDim: '#8f5d56',
+        cloud: '#3d1c23',
+        cloudHighlight: '#612d32',
+        farLayer: '#241118',
+        midLayer: '#14090e',
+        foreDark: '#0a0407',
+        waterBase: '#12080d',
+        waterRipple: '#452024',
+        moonReflect: '#d48d68',
+        accentGlow: '#e8b06b',
+        accentDim: '#785638'
+      },
+      sage: {
+        sky: ['#060d0b', '#0c1c17', '#142e26', '#1f4237', '#2d594b'],
+        moon: '#e1ede8',
+        starBright: '#eef7f3',
+        starDim: '#55756b',
+        cloud: '#16332a',
+        cloudHighlight: '#244d40',
+        farLayer: '#0f241d',
+        midLayer: '#081410',
+        foreDark: '#040a08',
+        waterBase: '#060f0c',
+        waterRipple: '#19382e',
+        moonReflect: '#88b0a1',
+        accentGlow: '#c9b37e',
+        accentDim: '#635b43'
+      }
+    };
+
+    loadSettings();
+    refreshPresetButtons();
+    applyAspectRatio();
+    syncAllLabels();
+    updateCodecUiHint();
+
+    presetMinimalBtn.addEventListener('click', () => applyStylePreset('minimal'));
+    presetCinematicBtn.addEventListener('click', () => applyStylePreset('cinematic'));
+    presetRetroBtn.addEventListener('click', () => applyStylePreset('retro'));
+
+    aspectSelect.addEventListener('change', () => {
+      applyAspectRatio();
+      resetTextAnimation(false);
+      saveSettings();
+    });
+
+    // Event listener slider + double-click reset cepat
+    fontSizeSlider.addEventListener('input', () => {
+      activePresetKey = null;
+      refreshPresetButtons();
+      fontSizeVal.textContent = `${fontSizeSlider.value}px`;
+      saveSettings();
+    });
+    fontSizeSlider.addEventListener('dblclick', () => {
+      activePresetKey = null;
+      refreshPresetButtons();
+      fontSizeSlider.value = 42;
+      syncAllLabels();
+      saveSettings();
+    });
+
+    posYSlider.addEventListener('input', () => {
+      posYVal.textContent = `${posYSlider.value}%`;
+      saveSettings();
+    });
+    posYSlider.addEventListener('dblclick', () => {
+      posYSlider.value = 39;
+      syncAllLabels();
+      saveSettings();
+    });
+
+    lineSpacingSlider.addEventListener('input', () => {
+      activePresetKey = null;
+      refreshPresetButtons();
+      lineSpacingVal.textContent = `${parseFloat(lineSpacingSlider.value).toFixed(2)}x`;
+      saveSettings();
+    });
+    lineSpacingSlider.addEventListener('dblclick', () => {
+      activePresetKey = null;
+      refreshPresetButtons();
+      lineSpacingSlider.value = '1.50';
+      syncAllLabels();
+      saveSettings();
+    });
+
+    darknessSlider.addEventListener('input', () => {
+      activePresetKey = null;
+      refreshPresetButtons();
+      darknessVal.textContent = `${darknessSlider.value}%`;
+      saveSettings();
+    });
+    darknessSlider.addEventListener('dblclick', () => {
+      activePresetKey = null;
+      refreshPresetButtons();
+      darknessSlider.value = 35;
+      syncAllLabels();
+      saveSettings();
+    });
+
+    rainVolSlider.addEventListener('input', () => {
+      updateRainAudioState();
+      saveSettings();
+    });
+    rainVolSlider.addEventListener('dblclick', () => {
+      rainVolSlider.value = 45;
+      updateRainAudioState();
+      saveSettings();
+    });
+
+    rainAudio.addEventListener('change', () => {
+      updateRainAudioState();
+      updateCodecUiHint();
+      saveSettings();
+    });
+
+    randomQuoteBtn.addEventListener('click', () => {
+      const current = quoteInput.value.trim();
+      const candidates = quoteBank.filter(q => q !== current);
+      const picked = candidates[Math.floor(Math.random() * candidates.length)];
+      quoteInput.value = picked;
+      previewLoopOnce = false;
+      animStartTime = performance.now();
+      saveSettings();
+    });
+
+    resetAllBtn.addEventListener('click', () => {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
+      activePresetKey = null;
+      refreshPresetButtons();
+      aspectSelect.value = '9:16';
+      sceneSelect.value = 'cafe';
+      paletteSelect.value = 'navy';
+      fontSelect.value = 'sans';
+      alignSelect.value = 'center';
+      fontSizeSlider.value = 42;
+      posYSlider.value = 39;
+      lineSpacingSlider.value = '1.50';
+      darknessSlider.value = 35;
+      quoteInput.value = quoteBank[0];
+      textAnimSelect.value = 'stagger';
+      watermarkInput.value = '';
+      rainAudio.checked = false;
+      rainVolSlider.value = 45;
+      cameraSway.checked = true;
+      pixelRain.checked = false;
+      filmGrain.checked = true;
+      loopFadeOut.checked = true;
+      showDivider.checked = true;
+      showText.checked = true;
+      safeZone.checked = false;
+      durationSelect.value = '8';
+      applyAspectRatio();
+      syncAllLabels();
+      updateRainAudioState();
+      updateCodecUiHint();
+      previewLoopOnce = false;
+      animStartTime = performance.now();
+    });
+
+    function hexToRgb(hex) {
+      const clean = hex.replace('#', '');
+      const num = parseInt(clean, 16);
+      return {
+        r: (num >> 16) & 255,
+        g: (num >> 8) & 255,
+        b: num & 255
+      };
+    }
+
+    // --- Pre-render Tekstur Film Grain Ringan (4 Variasi Tile) ---
+    const grainTiles = Array.from({ length: 4 }, () => {
+      const gCanvas = document.createElement('canvas');
+      gCanvas.width = 180;
+      gCanvas.height = 320;
+      const gCtx = gCanvas.getContext('2d');
+      const imgData = gCtx.createImageData(180, 320);
+      const buf = imgData.data;
+      for (let i = 0; i < buf.length; i += 4) {
+        if (Math.random() > 0.72) {
+          const bright = Math.random() > 0.5 ? 255 : 0;
+          buf[i] = bright;
+          buf[i + 1] = bright;
+          buf[i + 2] = bright;
+          buf[i + 3] = 14;
+        }
+      }
+      gCtx.putImageData(imgData, 0, 0);
+      return gCanvas;
+    });
+
+    // --- Elemen Langit Bersama ---
+    const stars = Array.from({ length: 32 }, () => ({
+      x: Math.floor(Math.random() * PW),
+      y: Math.floor(8 + Math.random() * 145),
+      speed: 0.02 + Math.random() * 0.04,
+      phase: Math.random() * Math.PI * 2,
+      alwaysBright: Math.random() > 0.75
+    }));
+
+    let shootingStar = { active: false, x: 0, y: 0, vx: -1.4, vy: 0.65, life: 0 };
+
+    const clouds = [
+      { x: 10,  y: 42, speed: 0.045, blocks: [[4, 0, 14, 2], [0, 2, 24, 3], [3, 5, 18, 1]] },
+      { x: 76,  y: 64, speed: 0.030, blocks: [[3, 0, 12, 2], [0, 2, 20, 2]] },
+      { x: 35,  y: 90, speed: 0.055, blocks: [[5, 0, 16, 2], [1, 2, 26, 3], [6, 5, 15, 1]] }
+    ];
+
+    // --- Partikel Hujan Piksel (Pixel Rain) ---
+    const rainDrops = Array.from({ length: 65 }, () => ({
+      x: Math.random() * (PW + 30),
+      y: Math.random() * PH,
+      speed: 2.2 + Math.random() * 1.8,
+      len: 2 + Math.floor(Math.random() * 3),
+      bright: Math.random() > 0.65
+    }));
+
+    function drawDitheredSky(pal, maxHeight, cloudSpeedMult = 1) {
+      const skySteps = pal.sky.length - 1;
+      for (let py = 0; py < maxHeight; py++) {
+        const t = py / maxHeight;
+        const scaled = t * skySteps;
+        const idx = Math.floor(scaled);
+        const frac = scaled - idx;
+
+        for (let px = 0; px < PW; px++) {
+          const threshold = (bayer4[py & 3][px & 3] + 0.5) / 16;
+          const colorIdx = frac > threshold ? Math.min(idx + 1, skySteps) : idx;
+          pCtx.fillStyle = pal.sky[colorIdx];
+          pCtx.fillRect(px, py, 1, 1);
+        }
+      }
+
+      stars.forEach(s => {
+        if (s.y >= maxHeight) return;
+        const blink = Math.sin(frame * s.speed + s.phase);
+        if (!s.alwaysBright && blink < -0.35) return;
+        pCtx.fillStyle = blink > 0.25 ? pal.starBright : pal.starDim;
+        pCtx.fillRect(s.x, s.y, 1, 1);
+      });
+
+      if (!shootingStar.active && !pixelRain.checked && frame % 260 === 90) {
+        shootingStar = {
+          active: true,
+          x: 92 + Math.floor(Math.random() * 35),
+          y: 16 + activeMoonOffsetY + Math.floor(Math.random() * 24),
+          vx: -1.4,
+          vy: 0.65,
+          life: 24
+        };
+      }
+      if (shootingStar.active) {
+        const sx = Math.floor(shootingStar.x);
+        const sy = Math.floor(shootingStar.y);
+        pCtx.fillStyle = pal.starBright;
+        pCtx.fillRect(sx, sy, 1, 1);
+        pCtx.fillStyle = pal.starDim;
+        pCtx.fillRect(sx + 1, sy - 1, 1, 1);
+        pCtx.fillRect(sx + 2, sy - 1, 1, 1);
+
+        shootingStar.x += shootingStar.vx;
+        shootingStar.y += shootingStar.vy;
+        shootingStar.life--;
+        if (shootingStar.life <= 0) shootingStar.active = false;
+      }
+
+      const cloudShiftY = Math.round(activeMoonOffsetY * 0.68);
+      clouds.forEach(c => {
+        const cx = Math.floor(c.x);
+        const cy = c.y + cloudShiftY;
+        if (cy < maxHeight - 6) {
+          c.blocks.forEach(([dx, dy, w, h], idx) => {
+            pCtx.fillStyle = idx === 0 ? pal.cloudHighlight : pal.cloud;
+            pCtx.fillRect(cx + dx, cy + dy, w, h);
+          });
+        }
+        c.x += c.speed * cloudSpeedMult;
+        if (c.x > PW + 10) c.x = -32;
+      });
+    }
+
+    function drawCrescentMoon(pal, mx, my) {
+      const targetY = my + activeMoonOffsetY;
+      for (let dy = -7; dy <= 7; dy++) {
+        for (let dx = -7; dx <= 7; dx++) {
+          const inOuter = (dx * dx + dy * dy) <= 36;
+          const inInner = ((dx + 3) * (dx + 3) + (dy + 2) * (dy + 2)) <= 30;
+          if (inOuter && !inInner) {
+            pCtx.fillStyle = pal.moon;
+            pCtx.fillRect(mx + dx, targetY + dy, 1, 1);
+          }
+        }
+      }
+    }
+
+    function renderPixelRainOverlay(pal, scene) {
+      if (!pixelRain.checked) return;
+
+      pCtx.save();
+
+      let groundLevel = 200;
+      let slantRatio = 0.25;
+
+      if (scene === 'room') {
+        pCtx.beginPath();
+        pCtx.rect(16, 34, 54, 106);
+        pCtx.clip();
+        groundLevel = 140;
+      } else if (scene === 'kos') {
+        pCtx.beginPath();
+        pCtx.rect(18, 32, 52, 68);
+        pCtx.clip();
+        groundLevel = 100;
+      } else if (scene === 'library') {
+        pCtx.beginPath();
+        pCtx.rect(76, 34, 46, 110);
+        pCtx.clip();
+        groundLevel = 144;
+      } else if (scene === 'train') {
+        pCtx.beginPath();
+        pCtx.rect(12, 22, PW - 24, 178);
+        pCtx.clip();
+        groundLevel = 198;
+        slantRatio = 0.65;
+      } else if (scene === 'alley') {
+        groundLevel = 204;
+      } else if (scene === 'pier') {
+        groundLevel = 185;
+      } else if (scene === 'lighthouse' || scene === 'lake') {
+        groundLevel = 192;
+      } else if (scene === 'balcony') {
+        groundLevel = 198;
+      } else if (scene === 'rooftop') {
+        groundLevel = 195;
+      }
+
+      rainDrops.forEach(d => {
+        const rx = Math.floor(d.x);
+        const ry = Math.floor(d.y);
+        pCtx.fillStyle = d.bright ? pal.moonReflect : pal.waterRipple;
+
+        for (let i = 0; i < d.len; i++) {
+          const px = rx - Math.floor(i * slantRatio);
+          const py = ry + i;
+          if (py < groundLevel) {
+            pCtx.fillRect(px, py, 1, 1);
+          }
+        }
+
+        if (ry >= groundLevel - 2 && ry <= groundLevel + 2) {
+          pCtx.fillStyle = pal.moonReflect;
+          pCtx.fillRect(rx - 1, groundLevel - 1, 1, 1);
+          pCtx.fillRect(rx + 1, groundLevel - 1, 1, 1);
+        }
+
+        d.y += d.speed;
+        d.x -= d.speed * slantRatio;
+
+        if (d.y > groundLevel + 3) {
+          d.y = -d.len - Math.random() * 15;
+          d.x = Math.random() * (PW + 35);
+        }
+        if (d.x < -10) {
+          d.x = PW + 20;
+        }
+      });
+
+      pCtx.restore();
+    }
+
+    // =========================================================
+    // 15 TEMPLATE SCENE PIXEL ART
+    // =========================================================
+    function renderCafeScene(pal) {
+      const groundY = 202;
+      drawDitheredSky(pal, groundY, 0.8);
+      drawCrescentMoon(pal, 106, 32);
+
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(68, 172, 22, groundY - 172);
+      pCtx.fillRect(90, 164, 26, groundY - 164);
+      pCtx.fillRect(116, 178, 19, groundY - 178);
+
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(0, groundY, PW, 7);
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(0, groundY, PW, 1);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(0, groundY + 7, PW, PH - groundY - 7);
+      pCtx.fillStyle = pal.midLayer;
+      for (let mx = 6; mx < PW; mx += 22) {
+        pCtx.fillRect(mx, groundY + 20, 11, 1);
+      }
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(0, 136, 64, groundY - 136);
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(0, 136, 64, 2);
+
+      pCtx.save();
+      pCtx.globalAlpha = 0.28;
+      pCtx.fillStyle = pal.accentGlow;
+      pCtx.fillRect(10, 156, 44, 34);
+      pCtx.restore();
+
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(10, 156, 44, 1);
+      pCtx.fillRect(10, 190, 44, 1);
+      pCtx.fillRect(31, 156, 2, 34);
+
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(8, 148, 88, 4);
+      pCtx.fillStyle = pal.farLayer;
+      for (let ax = 10; ax < 94; ax += 8) {
+        pCtx.fillRect(ax, 148, 4, 5);
+      }
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(76, 153, 1, 7);
+      pCtx.fillStyle = pal.accentGlow;
+      pCtx.fillRect(75, 160, 3, 2);
+
+      const cafeGlow = 0.14 + Math.sin(frame * 0.04) * 0.02;
+      pCtx.save();
+      pCtx.globalAlpha = cafeGlow;
+      pCtx.fillStyle = pal.accentGlow;
+      pCtx.beginPath();
+      pCtx.moveTo(75, 162);
+      pCtx.lineTo(78, 162);
+      pCtx.lineTo(98, groundY);
+      pCtx.lineTo(58, groundY);
+      pCtx.closePath();
+      pCtx.fill();
+      pCtx.restore();
+
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(68, 186, 14, 2);
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(74, 188, 2, 14);
+      pCtx.fillRect(71, 200, 8, 2);
+
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(72, 183, 3, 3);
+      const steamY = Math.floor(frame * 0.04) % 4;
+      pCtx.fillStyle = pal.accentDim;
+      pCtx.fillRect(73 + (steamY % 2), 180 - steamY, 1, 1);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(91, 179, 2, 13);
+      pCtx.fillRect(83, 191, 10, 2);
+      pCtx.fillRect(84, 193, 1, 9);
+      pCtx.fillRect(91, 193, 1, 9);
+
+      pCtx.fillRect(85, 172, 4, 4);
+      pCtx.fillRect(85, 176, 5, 11);
+      pCtx.fillRect(81, 180, 4, 3);
+      pCtx.fillRect(80, 187, 7, 4);
+      pCtx.fillRect(79, 191, 2, 11);
+      pCtx.fillStyle = pal.accentDim;
+      pCtx.fillRect(85, 173, 1, 2);
+      pCtx.fillRect(85, 177, 1, 6);
+    }
+
+    const overpassSkyline = [
+      [0, 148, 20], [20, 136, 22], [42, 152, 18], [60, 132, 26],
+      [86, 144, 22], [108, 138, 27]
+    ];
+    const trafficCars = [
+      { speed: 0.85, offset: 12, y: 206, dir: 1, warm: true },
+      { speed: 0.65, offset: 84, y: 214, dir: 1, warm: true },
+      { speed: 0.95, offset: 45, y: 224, dir: -1, warm: false },
+      { speed: 0.70, offset: 110, y: 232, dir: -1, warm: false }
+    ];
+
+    function renderOverpassScene(pal) {
+      const roadTopY = 172;
+      drawDitheredSky(pal, roadTopY, 0.9);
+      drawCrescentMoon(pal, 102, 32);
+
+      pCtx.fillStyle = pal.farLayer;
+      overpassSkyline.forEach(([bx, by, bw]) => {
+        pCtx.fillRect(bx, by, bw, roadTopY - by);
+      });
+
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(0, roadTopY, PW, PH - roadTopY);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(0, 218, PW, 2);
+
+      trafficCars.forEach(car => {
+        const span = PW + 36;
+        const rawX = (Math.floor(frame * car.speed) + car.offset) % span;
+        const cx = car.dir === 1 ? rawX - 18 : PW + 18 - rawX;
+
+        pCtx.save();
+        pCtx.globalAlpha = 0.24;
+        pCtx.fillStyle = car.warm ? pal.accentGlow : pal.moonReflect;
+        if (car.dir === 1) {
+          pCtx.fillRect(cx + 3, car.y - 1, 14, 3);
+        } else {
+          pCtx.fillRect(cx - 14, car.y - 1, 14, 3);
+        }
+        pCtx.restore();
+
+        pCtx.fillStyle = car.warm ? pal.accentGlow : pal.moonReflect;
+        pCtx.fillRect(cx, car.y, 3, 1);
+      });
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(0, 184, PW, 12);
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(0, 184, PW, 1);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(0, 171, PW, 1);
+      pCtx.fillRect(0, 177, PW, 1);
+      for (let rx = 4; rx < PW; rx += 9) {
+        pCtx.fillRect(rx, 171, 1, 13);
+      }
+
+      pCtx.fillRect(96, 152, 1, 32);
+      pCtx.fillStyle = pal.accentGlow;
+      pCtx.fillRect(95, 151, 3, 2);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(46, 161, 4, 4);
+      const wind = Math.sin(frame * 0.06) > 0.35 ? 1 : 0;
+      pCtx.fillRect(45 - wind, 162, 1, 2);
+      pCtx.fillRect(45, 165, 5, 10);
+      pCtx.fillRect(49, 168, 3, 3);
+      pCtx.fillRect(46, 175, 2, 9);
+      pCtx.fillRect(49, 175, 2, 9);
+    }
+
+    function renderLibraryScene(pal) {
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(0, 0, PW, PH);
+
+      const wx = 76, wy = 34, ww = 46, wh = 110;
+      pCtx.save();
+      pCtx.beginPath();
+      pCtx.rect(wx, wy, ww, wh);
+      pCtx.clip();
+
+      drawDitheredSky(pal, wy + wh, 0.6);
+      drawCrescentMoon(pal, 106, 52);
+      pCtx.restore();
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(wx - 2, wy - 2, ww + 4, 2);
+      pCtx.fillRect(wx - 2, wy, 2, wh);
+      pCtx.fillRect(wx + ww, wy, 2, wh);
+      pCtx.fillRect(wx + 22, wy, 2, wh);
+      pCtx.fillRect(wx, wy + 36, ww, 1);
+      pCtx.fillRect(wx, wy + 74, ww, 1);
+      pCtx.fillRect(wx - 3, wy + wh, ww + 6, 3);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(4, 36, 38, 182);
+
+      for (let sy = 56; sy <= 196; sy += 28) {
+        pCtx.fillStyle = pal.farLayer;
+        pCtx.fillRect(6, sy, 34, 2);
+
+        for (let bx = 8; bx < 37; bx += 4) {
+          const bh = 14 + ((bx + sy) % 6);
+          pCtx.fillStyle = (bx + sy) % 3 === 0 ? pal.accentDim : pal.midLayer;
+          pCtx.fillRect(bx, sy - bh, 3, bh);
+        }
+      }
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(0, 218, PW, PH - 218);
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(0, 217, PW, 1);
+
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(54, 178, 72, 1);
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(54, 179, 72, 3);
+      pCtx.fillRect(58, 182, 2, 36);
+      pCtx.fillRect(120, 182, 2, 36);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(108, 176, 6, 2);
+      pCtx.fillRect(110, 165, 2, 11);
+      pCtx.fillRect(104, 162, 10, 4);
+      pCtx.fillStyle = pal.accentGlow;
+      pCtx.fillRect(105, 166, 8, 1);
+
+      const lampPulse = 0.16 + Math.sin(frame * 0.04) * 0.02;
+      pCtx.save();
+      pCtx.globalAlpha = lampPulse;
+      pCtx.fillStyle = pal.accentGlow;
+      pCtx.beginPath();
+      pCtx.moveTo(105, 167);
+      pCtx.lineTo(113, 167);
+      pCtx.lineTo(122, 178);
+      pCtx.lineTo(84, 178);
+      pCtx.closePath();
+      pCtx.fill();
+      pCtx.restore();
+
+      pCtx.fillStyle = pal.moon;
+      pCtx.fillRect(88, 176, 5, 2);
+      pCtx.fillRect(94, 176, 5, 2);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(68, 164, 2, 24);
+      pCtx.fillRect(68, 187, 15, 2);
+      pCtx.fillRect(69, 189, 2, 29);
+      pCtx.fillRect(80, 189, 2, 29);
+
+      pCtx.fillRect(76, 154, 5, 5);
+      pCtx.fillStyle = pal.accentDim;
+      pCtx.fillRect(80, 155, 1, 3);
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(72, 159, 8, 20);
+      pCtx.fillRect(77, 164, 5, 8);
+
+      const pageTurn = (frame % 180) < 16 ? -2 : 0;
+      pCtx.fillRect(80, 171 + pageTurn, 8, 3);
+
+      pCtx.fillRect(73, 179, 13, 6);
+      pCtx.fillRect(83, 185, 3, 33);
+    }
+
+    function renderPlatformScene(pal) {
+      const trackY = 188;
+      drawDitheredSky(pal, trackY, 0.85);
+      drawCrescentMoon(pal, 106, 34);
+
+      pCtx.fillStyle = pal.farLayer;
+      for (let tx = 0; tx < PW; tx += 7) {
+        const th = 10 + ((tx * 13) % 9);
+        pCtx.fillRect(tx, trackY - th, 8, th);
+      }
+
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(0, trackY, PW, 14);
+      pCtx.fillStyle = pal.foreDark;
+      for (let sx = 2; sx < PW; sx += 8) {
+        pCtx.fillRect(sx, trackY + 4, 4, 2);
+        pCtx.fillRect(sx + 2, trackY + 10, 4, 2);
+      }
+      pCtx.fillStyle = pal.waterRipple;
+      pCtx.fillRect(0, trackY + 3, PW, 1);
+      pCtx.fillRect(0, trackY + 9, PW, 1);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(0, 202, PW, PH - 202);
+      pCtx.fillStyle = pal.accentDim;
+      pCtx.fillRect(0, 202, PW, 1);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(0, 132, 94, 4);
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(0, 132, 94, 1);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(14, 136, 2, 66);
+      pCtx.fillRect(76, 136, 2, 66);
+
+      pCtx.fillRect(42, 136, 1, 5);
+      pCtx.fillStyle = pal.accentGlow;
+      pCtx.fillRect(40, 141, 5, 1);
+
+      pCtx.save();
+      pCtx.globalAlpha = 0.12;
+      pCtx.fillStyle = pal.accentGlow;
+      pCtx.beginPath();
+      pCtx.moveTo(40, 142);
+      pCtx.lineTo(45, 142);
+      pCtx.lineTo(68, 202);
+      pCtx.lineTo(18, 202);
+      pCtx.closePath();
+      pCtx.fill();
+      pCtx.restore();
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(64, 136, 1, 7);
+      pCtx.fillRect(60, 143, 9, 9);
+      pCtx.fillStyle = pal.moon;
+      pCtx.fillRect(61, 144, 7, 7);
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(64, 145, 1, 3);
+      pCtx.fillRect(64, 147, 3, 1);
+
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(24, 186, 32, 2);
+      pCtx.fillRect(24, 192, 32, 2);
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(27, 186, 2, 16);
+      pCtx.fillRect(51, 186, 2, 16);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(84, 170, 4, 4);
+      pCtx.fillRect(83, 174, 6, 13);
+      pCtx.fillRect(84, 187, 2, 15);
+      pCtx.fillRect(87, 187, 2, 15);
+      pCtx.fillRect(91, 195, 5, 7);
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(92, 194, 3, 1);
+    }
+
+    function renderBalconyScene(pal) {
+      const horizonY = 186;
+      drawDitheredSky(pal, horizonY, 0.85);
+      drawCrescentMoon(pal, 100, 36);
+
+      pCtx.fillStyle = pal.farLayer;
+      for (let x = 0; x < PW; x++) {
+        const h = Math.floor(6 + Math.sin(x * 0.07) * 3 + Math.cos(x * 0.16) * 2);
+        pCtx.fillRect(x, horizonY - h, 1, h);
+      }
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(0, 0, PW, 6);
+
+      const plantSway = Math.round(Math.sin(frame * 0.035));
+      pCtx.fillRect(20, 6, 1, 12);
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(17 + plantSway, 18, 7, 4);
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(16 + plantSway, 22, 2, 7);
+      pCtx.fillRect(20 + plantSway, 22, 2, 9);
+      pCtx.fillRect(23 + plantSway, 22, 2, 6);
+
+      pCtx.fillRect(114, 6, 1, 10);
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(111 - plantSway, 16, 7, 4);
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(110 - plantSway, 20, 2, 6);
+      pCtx.fillRect(114 - plantSway, 20, 2, 8);
+      pCtx.fillRect(117 - plantSway, 20, 2, 5);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(0, 174, PW, 2);
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(0, 174, PW, 1);
+
+      pCtx.fillStyle = pal.foreDark;
+      for (let bx = 4; bx < PW; bx += 8) {
+        pCtx.fillRect(bx, 176, 1, 22);
+      }
+
+      pCtx.fillRect(0, 198, PW, PH - 198);
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(0, 198, PW, 1);
+
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(12, 188, 8, 10);
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(14, 178, 2, 10);
+      pCtx.fillRect(11, 181, 3, 4);
+      pCtx.fillRect(16, 180, 4, 4);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(58, 161, 4, 4);
+      const hairBreeze = Math.sin(frame * 0.06) > 0.3 ? 1 : 0;
+      pCtx.fillRect(57 - hairBreeze, 162, 1, 2);
+      pCtx.fillRect(57, 165, 6, 14);
+      pCtx.fillRect(62, 169, 3, 4);
+      pCtx.fillRect(58, 179, 2, 19);
+      pCtx.fillRect(61, 179, 2, 19);
+
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(65, 170, 2, 3);
+      const mugSteam = Math.floor(frame * 0.04) % 4;
+      pCtx.fillStyle = pal.starDim;
+      pCtx.fillRect(65 + (mugSteam % 2), 167 - mugSteam, 1, 1);
+    }
+
+    const distantCityBlocks = [
+      [0, 182, 16], [16, 176, 18], [34, 185, 22], [56, 178, 20],
+      [76, 184, 24], [100, 175, 19], [119, 181, 16]
+    ];
+
+    function renderBusStopScene(pal) {
+      const groundY = 200;
+      drawDitheredSky(pal, groundY, 0.85);
+      drawCrescentMoon(pal, 105, 34);
+
+      pCtx.fillStyle = pal.farLayer;
+      distantCityBlocks.forEach(([bx, by, bw]) => {
+        pCtx.fillRect(bx, by, bw, groundY - by);
+      });
+
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(0, groundY, PW, 7);
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(0, groundY, PW, 1);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(0, groundY + 7, PW, PH - groundY - 7);
+
+      pCtx.fillStyle = pal.midLayer;
+      for (let mx = 8; mx < PW; mx += 24) {
+        pCtx.fillRect(mx, groundY + 21, 12, 1);
+      }
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(21, 122, 2, groundY - 122);
+      pCtx.fillRect(20, 194, 4, 6);
+      pCtx.fillRect(21, 122, 13, 2);
+
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(30, 124, 6, 1);
+      pCtx.fillStyle = pal.accentGlow;
+      pCtx.fillRect(31, 125, 4, 1);
+
+      const lampFlicker = 0.11 + Math.sin(frame * 0.04) * 0.015;
+      pCtx.save();
+      pCtx.globalAlpha = lampFlicker;
+      pCtx.fillStyle = pal.accentGlow;
+      pCtx.beginPath();
+      pCtx.moveTo(31, 126);
+      pCtx.lineTo(35, 126);
+      pCtx.lineTo(66, groundY);
+      pCtx.lineTo(6, groundY);
+      pCtx.closePath();
+      pCtx.fill();
+      pCtx.restore();
+
+      pCtx.save();
+      pCtx.globalAlpha = 0.22;
+      pCtx.fillStyle = pal.accentGlow;
+      pCtx.fillRect(14, groundY, 38, 1);
+      pCtx.restore();
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(44, 152, 56, 3);
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(44, 152, 56, 1);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(48, 155, 2, groundY - 155);
+      pCtx.fillRect(94, 155, 2, groundY - 155);
+
+      pCtx.save();
+      pCtx.globalAlpha = 0.22;
+      pCtx.fillStyle = pal.waterRipple;
+      pCtx.fillRect(50, 156, 44, 40);
+      pCtx.restore();
+
+      pCtx.fillStyle = pal.waterRipple;
+      for (let d = 0; d < 12; d++) {
+        pCtx.fillRect(54 + d, 174 - d, 1, 1);
+        if (d < 8) pCtx.fillRect(58 + d, 176 - d, 1, 1);
+      }
+
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(56, 188, 30, 2);
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(59, 190, 2, 10);
+      pCtx.fillRect(81, 190, 2, 10);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(105, 146, 1, groundY - 146);
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(102, 146, 7, 8);
+      pCtx.fillStyle = pal.accentDim;
+      pCtx.fillRect(104, 148, 3, 2);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(66, 168, 4, 4);
+      pCtx.fillRect(65, 172, 6, 13);
+      pCtx.fillRect(66, 185, 2, 15);
+      pCtx.fillRect(69, 185, 2, 15);
+
+      pCtx.fillStyle = pal.accentDim;
+      pCtx.fillRect(66, 169, 1, 2);
+      pCtx.fillRect(65, 173, 1, 10);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(73, 194, 4, 6);
+
+      const mothX = 33 + Math.round(Math.sin(frame * 0.07) * 5);
+      const mothY = 130 + Math.round(Math.cos(frame * 0.05) * 3);
+      pCtx.fillStyle = pal.accentGlow;
+      pCtx.fillRect(mothX, mothY, 1, 1);
+    }
+
+    function renderRoomScene(pal) {
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(0, 0, PW, PH);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(126, 0, 9, 218);
+
+      const wx = 16, wy = 34, ww = 54, wh = 106;
+      pCtx.save();
+      pCtx.beginPath();
+      pCtx.rect(wx, wy, ww, wh);
+      pCtx.clip();
+
+      drawDitheredSky(pal, wy + wh, 0.65);
+      drawCrescentMoon(pal, 34, 52);
+      pCtx.restore();
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(wx - 2, wy - 2, ww + 4, 2);
+      pCtx.fillRect(wx - 2, wy, 2, wh);
+      pCtx.fillRect(wx + ww, wy, 2, wh);
+      pCtx.fillRect(wx + Math.floor(ww / 2), wy, 2, wh);
+      pCtx.fillRect(wx, wy + 52, ww, 2);
+
+      pCtx.fillRect(wx - 4, wy + wh, ww + 8, 3);
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(wx - 4, wy + wh, ww + 8, 1);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(11, 31, 8, 114);
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(14, 31, 1, 114);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(84, 72, 34, 2);
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(90, 68, 4, 4);
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(91, 64, 2, 4);
+      pCtx.fillRect(89, 66, 2, 2);
+      pCtx.fillRect(93, 65, 2, 2);
+      pCtx.fillRect(105, 64, 2, 8);
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(108, 65, 2, 7);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(0, 218, PW, PH - 218);
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(0, 217, PW, 1);
+
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(18, 176, 106, 1);
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(18, 177, 106, 2);
+      pCtx.fillRect(24, 179, 2, 39);
+      pCtx.fillRect(116, 179, 2, 39);
+
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(63, 172, 3, 4);
+      const steamShift = Math.floor(frame * 0.04) % 4;
+      pCtx.fillStyle = pal.starDim;
+      pCtx.fillRect(64 + (steamShift % 2), 169 - steamShift, 1, 1);
+
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(75, 174, 15, 2);
+      pCtx.fillRect(74, 163, 2, 11);
+
+      pCtx.fillStyle = pal.moonReflect;
+      pCtx.fillRect(76, 164, 1, 9);
+
+      const glowPulse = 0.16 + Math.sin(frame * 0.05) * 0.03;
+      pCtx.save();
+      pCtx.globalAlpha = glowPulse;
+      pCtx.fillStyle = pal.moonReflect;
+      pCtx.beginPath();
+      pCtx.moveTo(77, 164);
+      pCtx.lineTo(96, 152);
+      pCtx.lineTo(96, 174);
+      pCtx.lineTo(77, 173);
+      pCtx.closePath();
+      pCtx.fill();
+      pCtx.restore();
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(109, 163, 2, 22);
+      pCtx.fillRect(94, 184, 17, 3);
+      pCtx.fillRect(102, 187, 2, 28);
+      pCtx.fillRect(96, 215, 14, 2);
+
+      pCtx.fillRect(96, 152, 5, 5);
+      pCtx.fillStyle = pal.moonReflect;
+      pCtx.fillRect(96, 153, 1, 3);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(97, 157, 8, 21);
+      pCtx.fillRect(104, 157, 2, 4);
+
+      pCtx.fillRect(95, 161, 4, 8);
+      pCtx.fillRect(87, 169, 10, 3);
+      const typeMotion = Math.sin(frame * 0.24) > 0.45 ? -1 : 0;
+      pCtx.fillRect(85, 171 + typeMotion, 2, 2);
+
+      pCtx.fillRect(91, 178, 13, 6);
+      pCtx.fillRect(91, 184, 4, 31);
+      pCtx.fillRect(88, 215, 6, 2);
+    }
+
+    const farBuildings = [
+      [0, 146, 18], [18, 134, 22], [40, 152, 16], [56, 126, 24],
+      [80, 142, 20], [100, 130, 19], [119, 148, 16]
+    ];
+    const midBuildings = [
+      [0, 160, 24], [24, 148, 26], [50, 166, 20], [70, 140, 28],
+      [98, 154, 22], [120, 144, 15]
+    ];
+    const cityWindows = [
+      [29, 154, true], [34, 154, false], [29, 162, false], [41, 158, true],
+      [76, 147, true], [82, 147, true], [76, 155, false], [88, 155, true],
+      [82, 163, true], [104, 160, false], [110, 164, true], [125, 151, true]
+    ];
+
+    function renderRooftopScene(pal) {
+      drawDitheredSky(pal, 196, 1);
+      drawCrescentMoon(pal, 102, 34);
+
+      pCtx.fillStyle = pal.farLayer;
+      farBuildings.forEach(([bx, by, bw]) => {
+        pCtx.fillRect(bx, by, bw, 196 - by);
+      });
+
+      pCtx.fillStyle = pal.midLayer;
+      midBuildings.forEach(([bx, by, bw]) => {
+        pCtx.fillRect(bx, by, bw, 196 - by);
+      });
+
+      cityWindows.forEach(([wx, wy, warm], i) => {
+        const flicker = Math.sin(frame * 0.015 + i * 2.1);
+        if (flicker < -0.85) return;
+        pCtx.fillStyle = warm ? pal.accentGlow : pal.accentDim;
+        pCtx.fillRect(wx, wy, 2, 2);
+      });
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(0, 187, PW, 1);
+      for (let rx = 6; rx < PW; rx += 16) {
+        pCtx.fillRect(rx, 187, 1, 8);
+      }
+
+      pCtx.fillRect(0, 195, PW, PH - 195);
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(0, 195, PW, 1);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(37, 178, 3, 3);
+      const breeze = Math.sin(frame * 0.06) > 0.3 ? 1 : 0;
+      pCtx.fillRect(36 - breeze, 179, 1, 2);
+      pCtx.fillRect(36, 181, 4, 7);
+      pCtx.fillRect(40, 184, 2, 3);
+      pCtx.fillRect(37, 188, 6, 3);
+      pCtx.fillRect(41, 191, 2, 6);
+    }
+
+    const trainFarHills = Array.from({ length: PW * 2 }, (_, x) =>
+      Math.floor(156 + Math.sin(x * 0.05) * 8 + Math.cos(x * 0.12) * 4)
+    );
+
+    function renderTrainScene(pal) {
+      const groundY = 176;
+      drawDitheredSky(pal, groundY, 2.2);
+      drawCrescentMoon(pal, 94, 44);
+
+      const scrollOffset = Math.floor(frame * 0.25) % PW;
+      pCtx.fillStyle = pal.farLayer;
+      for (let px = 0; px < PW; px++) {
+        const hy = trainFarHills[px + scrollOffset];
+        pCtx.fillRect(px, hy, 1, groundY - hy);
+      }
+
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(0, groundY, PW, PH - groundY);
+
+      for (let i = 0; i < 9; i++) {
+        const lx = PW - ((Math.floor(frame * 1.1) + i * 37) % (PW + 40));
+        const ly = groundY + 4 + (i % 3) * 4;
+        pCtx.fillStyle = i % 2 === 0 ? pal.accentGlow : pal.accentDim;
+        pCtx.fillRect(lx, ly, 2, 1);
+      }
+
+      const poleSpan = 160;
+      const poleX = PW - (Math.floor(frame * 1.9) % poleSpan);
+      const prevPoleX = poleX + poleSpan;
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(poleX, 74, 2, 126);
+      pCtx.fillRect(poleX - 4, 80, 10, 1);
+      pCtx.fillRect(poleX - 3, 86, 8, 1);
+
+      for (let x = poleX - poleSpan; x <= prevPoleX; x++) {
+        if (x < 0 || x >= PW) continue;
+        const localT = ((x - poleX) % poleSpan + poleSpan) % poleSpan / poleSpan;
+        const sag = Math.round(Math.sin(localT * Math.PI) * 9);
+        pCtx.fillRect(x, 81 + sag, 1, 1);
+        pCtx.fillRect(x, 87 + sag, 1, 1);
+      }
+
+      const fx = 12, fy = 22, fw = PW - 24, fh = 178;
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(0, 0, PW, fy);
+      pCtx.fillRect(0, fy + fh, PW, PH - fy - fh);
+      pCtx.fillRect(0, fy, fx, fh);
+      pCtx.fillRect(fx + fw, fy, PW - fx - fw, fh);
+
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(fx, fy, fw, 1);
+      pCtx.fillRect(fx, fy + fh - 1, fw, 1);
+      pCtx.fillRect(fx, fy, 1, fh);
+      pCtx.fillRect(fx + fw - 1, fy, 1, fh);
+
+      pCtx.fillStyle = pal.waterRipple;
+      for (let d = 0; d < 14; d++) {
+        pCtx.fillRect(fx + 6 + d, fy + 20 - d, 1, 1);
+        if (d < 9) pCtx.fillRect(fx + 10 + d, fy + 22 - d, 1, 1);
+      }
+    }
+
+    function renderKosScene(pal) {
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(0, 0, PW, PH);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(128, 0, 7, 218);
+
+      const wx = 18, wy = 32, ww = 52, wh = 68;
+      pCtx.save();
+      pCtx.beginPath();
+      pCtx.rect(wx, wy, ww, wh);
+      pCtx.clip();
+
+      drawDitheredSky(pal, wy + wh, 0.55);
+      drawCrescentMoon(pal, 34, 48);
+
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(wx, wy + 52, 24, 16);
+      pCtx.fillRect(wx + 24, wy + 46, 28, 22);
+      pCtx.restore();
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(wx - 2, wy - 2, ww + 4, 2);
+      pCtx.fillRect(wx - 2, wy, 2, wh);
+      pCtx.fillRect(wx + ww, wy, 2, wh);
+      pCtx.fillRect(wx + Math.floor(ww / 2), wy, 2, wh);
+      pCtx.fillRect(wx - 3, wy + wh, ww + 6, 3);
+
+      pCtx.fillStyle = pal.farLayer;
+      for (let ny = wy + 12; ny < wy + wh; ny += 13) {
+        pCtx.fillRect(wx, ny, ww, 1);
+      }
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(88, 52, 26, 2);
+      pCtx.fillRect(94, 54, 1, 3);
+      pCtx.fillRect(106, 54, 1, 3);
+      pCtx.fillRect(91, 57, 7, 18);
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(94, 58, 1, 16);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(0, 218, PW, PH - 218);
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(0, 217, PW, 1);
+
+      const fanSway = Math.round(Math.sin(frame * 0.03) * 1);
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(20, 214, 14, 3);
+      pCtx.fillRect(26, 174, 2, 40);
+
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(21 + fanSway, 154, 12, 16);
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(23 + fanSway, 156, 8, 12);
+      const bladePhase = Math.floor(frame * 0.35) % 2;
+      pCtx.fillStyle = pal.moonReflect;
+      if (bladePhase === 0) {
+        pCtx.fillRect(26 + fanSway, 157, 2, 10);
+      } else {
+        pCtx.fillRect(23 + fanSway, 161, 8, 2);
+      }
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(42, 198, 15, 19);
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(42, 198, 15, 1);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(47, 195, 5, 3);
+      pCtx.fillStyle = pal.accentGlow;
+      pCtx.fillRect(46, 189, 7, 6);
+
+      const nightLampGlow = 0.16 + Math.sin(frame * 0.035) * 0.02;
+      pCtx.save();
+      pCtx.globalAlpha = nightLampGlow;
+      pCtx.fillStyle = pal.accentGlow;
+      pCtx.beginPath();
+      pCtx.arc(49.5, 192, 22, 0, Math.PI * 2);
+      pCtx.fill();
+      pCtx.restore();
+
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(60, 192, 68, 14);
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(60, 206, 68, 11);
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(114, 174, 12, 18);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(104, 158, 5, 5);
+      pCtx.fillRect(103, 163, 9, 18);
+      pCtx.fillRect(97, 171, 7, 3);
+      pCtx.fillRect(88, 181, 18, 5);
+      pCtx.fillRect(82, 186, 12, 6);
+
+      pCtx.fillStyle = pal.moonReflect;
+      pCtx.fillRect(95, 168, 1, 4);
+      pCtx.fillRect(104, 159, 1, 3);
+
+      const phoneGlow = 0.18 + Math.sin(frame * 0.06) * 0.03;
+      pCtx.save();
+      pCtx.globalAlpha = phoneGlow;
+      pCtx.fillStyle = pal.moonReflect;
+      pCtx.beginPath();
+      pCtx.moveTo(96, 168);
+      pCtx.lineTo(105, 157);
+      pCtx.lineTo(105, 168);
+      pCtx.lineTo(96, 172);
+      pCtx.closePath();
+      pCtx.fill();
+      pCtx.restore();
+    }
+
+    function renderAlleyScene(pal) {
+      const groundY = 204;
+      drawDitheredSky(pal, groundY, 0.8);
+      drawCrescentMoon(pal, 102, 34);
+
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(42, 172, 24, groundY - 172);
+      pCtx.fillRect(66, 166, 28, groundY - 166);
+
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(0, 124, 44, groundY - 124);
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(0, 118, 48, 6);
+      pCtx.fillStyle = pal.accentDim;
+      pCtx.fillRect(12, 144, 8, 10);
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(15, 144, 2, 10);
+
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(92, 146, 43, groundY - 146);
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(88, 142, 47, 4);
+      pCtx.fillRect(82, 178, 53, groundY - 178);
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(82, 178, 53, 1);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(36, 92, 3, groundY - 92);
+      pCtx.fillRect(36, 96, 16, 2);
+
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(48, 98, 6, 1);
+      pCtx.fillStyle = pal.accentGlow;
+      pCtx.fillRect(49, 99, 4, 2);
+
+      const streetLampGlow = 0.13 + Math.sin(frame * 0.04) * 0.015;
+      pCtx.save();
+      pCtx.globalAlpha = streetLampGlow;
+      pCtx.fillStyle = pal.accentGlow;
+      pCtx.beginPath();
+      pCtx.moveTo(49, 101);
+      pCtx.lineTo(53, 101);
+      pCtx.lineTo(84, groundY);
+      pCtx.lineTo(24, groundY);
+      pCtx.closePath();
+      pCtx.fill();
+      pCtx.restore();
+
+      const wireSway = Math.round(Math.sin(frame * 0.03) * 1);
+      pCtx.fillStyle = pal.foreDark;
+      for (let wx = 0; wx < PW; wx++) {
+        const sag1 = Math.round(Math.sin((wx / PW) * Math.PI) * (7 + wireSway));
+        const sag2 = Math.round(Math.sin((wx / PW) * Math.PI) * (11 + wireSway));
+        pCtx.fillRect(wx, 102 + sag1, 1, 1);
+        pCtx.fillRect(wx, 107 + sag2, 1, 1);
+      }
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(14, 187, 14, 6);
+      pCtx.fillRect(17, 181, 4, 6);
+      pCtx.fillRect(12, 195, 5, 9);
+      pCtx.fillRect(24, 195, 5, 9);
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(18, 180, 2, 1);
+
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(46, 197, 5, 7);
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(47, 191, 3, 6);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(98, 171, 4, 7);
+      pCtx.fillRect(98, 168, 3, 3);
+      pCtx.fillRect(98, 167, 1, 1);
+      pCtx.fillRect(100, 167, 1, 1);
+      const tailWag = Math.sin(frame * 0.06) > 0.2 ? 1 : 0;
+      pCtx.fillRect(102, 175 - tailWag, 2, 1);
+      pCtx.fillRect(103, 173 - tailWag, 1, 2);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(0, groundY, PW, PH - groundY);
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(0, groundY, PW, 1);
+
+      pCtx.save();
+      pCtx.globalAlpha = pixelRain.checked ? 0.34 : 0.16;
+      pCtx.fillStyle = pal.accentGlow;
+      pCtx.fillRect(36, groundY + 4, 34, 1);
+      pCtx.fillRect(42, groundY + 12, 22, 1);
+      pCtx.fillStyle = pal.waterRipple;
+      pCtx.fillRect(62, groundY + 20, 26, 1);
+      pCtx.restore();
+    }
+
+    function renderLighthouseScene(pal) {
+      const horizonY = 160;
+      drawDitheredSky(pal, horizonY, 0.9);
+      drawCrescentMoon(pal, 104, 34);
+
+      const beamSweep = Math.sin(frame * 0.018);
+      const beamAlpha = 0.08 + (1 - Math.abs(beamSweep)) * 0.14;
+      pCtx.save();
+      pCtx.globalAlpha = beamAlpha;
+      pCtx.fillStyle = pal.accentGlow;
+      pCtx.beginPath();
+      pCtx.moveTo(21, 108);
+      pCtx.lineTo(PW, 76 + beamSweep * 58);
+      pCtx.lineTo(PW, 114 + beamSweep * 58);
+      pCtx.closePath();
+      pCtx.fill();
+      pCtx.restore();
+
+      pCtx.fillStyle = pal.waterBase;
+      pCtx.fillRect(0, horizonY, PW, 38);
+
+      for (let py = horizonY + 2; py < 196; py += 3) {
+        const dist = py - horizonY;
+        const waveShift = Math.round(Math.sin(frame * 0.04 + py * 0.45) * 2);
+
+        const rippleX = (py * 21 + Math.floor(frame * 0.14)) % (PW - 14);
+        pCtx.fillStyle = pal.waterRipple;
+        pCtx.fillRect(rippleX, py, 10, 1);
+
+        if (dist < 32 && py % 2 === 0) {
+          const halfW = Math.max(1, Math.round(5 - dist * 0.12));
+          pCtx.fillStyle = dist < 16 ? pal.moonReflect : pal.waterRipple;
+          pCtx.fillRect(104 + waveShift - halfW, py, halfW * 2, 1);
+        }
+      }
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(0, 196, PW, PH - 196);
+
+      const tideOffset = Math.round(Math.sin(frame * 0.035) * 3);
+      for (let px = 0; px < PW; px++) {
+        const shoreCurve = Math.round(Math.sin(px * 0.04) * 2) + tideOffset;
+        const waveY = 197 + shoreCurve;
+
+        pCtx.fillStyle = pal.waterBase;
+        pCtx.fillRect(px, 195, 1, Math.max(0, waveY - 195));
+
+        pCtx.fillStyle = pal.moonReflect;
+        pCtx.fillRect(px, waveY, 1, 1);
+
+        if (px % 2 === 0) {
+          pCtx.fillStyle = pal.waterRipple;
+          pCtx.fillRect(px, waveY + 2, 1, 1);
+        }
+      }
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(0, 166, 32, 34);
+      pCtx.fillRect(0, 158, 26, 8);
+      pCtx.fillRect(26, 162, 8, 4);
+      pCtx.fillRect(32, 174, 7, 24);
+
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(16, 114, 8, 44);
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(16, 124, 8, 6);
+      pCtx.fillRect(16, 140, 8, 6);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(14, 113, 12, 2);
+      pCtx.fillRect(16, 105, 8, 2);
+      pCtx.fillRect(19, 102, 2, 3);
+
+      pCtx.fillStyle = pal.accentGlow;
+      pCtx.fillRect(17, 107, 6, 6);
+    }
+
+    function renderPierScene(pal) {
+      const horizonY = 166;
+      drawDitheredSky(pal, horizonY, 1);
+      drawCrescentMoon(pal, 98, 36);
+
+      pCtx.fillStyle = pal.waterBase;
+      pCtx.fillRect(0, horizonY, PW, PH - horizonY);
+
+      for (let py = horizonY + 2; py < PH; py += 3) {
+        const dist = py - horizonY;
+        const waveShift = Math.round(Math.sin(frame * 0.04 + py * 0.45) * 2);
+
+        const rippleX = (py * 23 + Math.floor(frame * 0.14)) % (PW - 14);
+        pCtx.fillStyle = pal.waterRipple;
+        pCtx.fillRect(rippleX, py, 11, 1);
+
+        if (dist < 56 && py % 2 === 0) {
+          const halfW = Math.max(1, Math.round(6 - dist * 0.09));
+          pCtx.fillStyle = dist < 22 ? pal.moonReflect : pal.waterRipple;
+          pCtx.fillRect(98 + waveShift - halfW, py, halfW * 2, 1);
+        }
+      }
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(0, 185, 64, 3);
+      pCtx.fillStyle = pal.midLayer;
+      pCtx.fillRect(0, 185, 64, 1);
+
+      pCtx.fillStyle = pal.foreDark;
+      [10, 32, 54].forEach(px => {
+        pCtx.fillRect(px, 188, 2, 26);
+        pCtx.fillStyle = pal.waterRipple;
+        pCtx.fillRect(px - 2, 212, 6, 1);
+        pCtx.fillStyle = pal.foreDark;
+      });
+      pCtx.fillRect(61, 182, 2, 3);
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(54, 174, 3, 3);
+      pCtx.fillRect(53, 177, 4, 6);
+      pCtx.fillRect(57, 180, 2, 3);
+      pCtx.fillRect(54, 183, 5, 2);
+      pCtx.fillRect(57, 185, 2, 5);
+    }
+
+    const fireflies = Array.from({ length: 16 }, () => ({
+      x: Math.random() * PW,
+      y: 125 + Math.random() * 75,
+      vx: (Math.random() - 0.5) * 0.14,
+      vy: -0.04 - Math.random() * 0.08,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.03 + Math.random() * 0.04
+    }));
+
+    function drawPineTree(cx, baseY, height, halfWidth, color) {
+      pCtx.fillStyle = color;
+      pCtx.fillRect(cx, baseY - 4, 2, 4);
+      const crownH = height - 4;
+      for (let dy = 0; dy < crownH; dy++) {
+        const progress = dy / crownH;
+        const tierSaw = (progress * 3) % 1;
+        const w = Math.max(1, Math.round((progress * 0.72 + tierSaw * 0.28) * halfWidth));
+        pCtx.fillRect(cx - w + 1, baseY - height + dy, w * 2, 1);
+      }
+    }
+
+    const farPines = [
+      [8, 42, 11], [24, 52, 13], [42, 38, 10], [58, 48, 12],
+      [76, 56, 14], [95, 44, 11], [112, 50, 13], [128, 40, 10]
+    ];
+    const nearPines = [
+      [4, 58, 15], [22, 66, 17], [46, 54, 14], [68, 64, 16],
+      [90, 70, 18], [114, 60, 15], [131, 65, 16]
+    ];
+
+    function renderForestScene(pal) {
+      drawDitheredSky(pal, 202, 0.8);
+      drawCrescentMoon(pal, 34, 36);
+
+      farPines.forEach(([x, h, w]) => drawPineTree(x, 198, h, w, pal.farLayer));
+      pCtx.fillStyle = pal.farLayer;
+      pCtx.fillRect(0, 196, PW, 8);
+
+      nearPines.forEach(([x, h, w]) => drawPineTree(x, 204, h, w, pal.midLayer));
+
+      pCtx.fillStyle = pal.foreDark;
+      pCtx.fillRect(0, 202, PW, PH - 202);
+
+      if (!pixelRain.checked) {
+        fireflies.forEach(f => {
+          const glow = Math.sin(frame * f.speed + f.phase);
+          if (glow > -0.2) {
+            pCtx.fillStyle = glow > 0.45 ? pal.accentGlow : pal.accentDim;
+            pCtx.fillRect(Math.floor(f.x), Math.floor(f.y), 1, 1);
+          }
+
+          f.x += f.vx + Math.sin(frame * 0.02 + f.phase) * 0.06;
+          f.y += f.vy;
+
+          if (f.y < 115) {
+            f.y = 198;
+            f.x = Math.random() * PW;
+          }
+          if (f.x < 2) f.x = PW - 2;
+          if (f.x > PW - 2) f.x = 2;
+        });
+      }
+    }
+
+    const farHillY = Array.from({ length: PW }, (_, x) =>
+      Math.floor(158 + Math.sin(x * 0.055 + 0.6) * 9 + Math.cos(x * 0.13) * 4)
+    );
+    const nearHillY = Array.from({ length: PW }, (_, x) =>
+      Math.floor(173 + Math.sin(x * 0.045 + 2.3) * 7 + Math.sin(x * 0.11) * 3)
+    );
+
+    function renderLakeScene(pal) {
+      const horizonY = 186;
+      drawDitheredSky(pal, horizonY, 1);
+      drawCrescentMoon(pal, 104, 34);
+
+      for (let px = 0; px < PW; px++) {
+        pCtx.fillStyle = pal.farLayer;
+        pCtx.fillRect(px, farHillY[px], 1, horizonY - farHillY[px]);
+        pCtx.fillStyle = pal.midLayer;
+        pCtx.fillRect(px, nearHillY[px], 1, horizonY - nearHillY[px]);
+      }
+
+      pCtx.fillStyle = pal.waterBase;
+      pCtx.fillRect(0, horizonY, PW, PH - horizonY);
+
+      for (let py = horizonY + 2; py < PH; py += 3) {
+        const waveShift = Math.round(Math.sin(frame * 0.04 + py * 0.5) * 2);
+        const dist = py - horizonY;
+
+        const rippleX = (py * 19 + Math.floor(frame * 0.15)) % (PW - 14);
+        pCtx.fillStyle = pal.waterRipple;
+        pCtx.fillRect(rippleX, py, 10, 1);
+
+        if (dist < 44 && py % 2 === 0) {
+          const halfW = Math.max(1, Math.round(5 - dist * 0.09));
+          pCtx.fillStyle = dist < 18 ? pal.moonReflect : pal.waterRipple;
+          pCtx.fillRect(104 + waveShift - halfW, py, halfW * 2, 1);
+        }
+      }
+    }
+
+    // --- Render Utama Pixel Art + Kamera Napas + Film Grain & Debu Cahaya ---
+    function renderPixelScene() {
+      const pal = palettes[paletteSelect.value] || palettes.navy;
+      const scene = sceneSelect.value;
+      const aspect = aspectSelect.value;
+      const vp = getSceneViewport(scene, aspect);
+
+      activeMoonOffsetY = vp.moonOffsetY;
+
+      if (scene === 'cafe') renderCafeScene(pal);
+      else if (scene === 'overpass') renderOverpassScene(pal);
+      else if (scene === 'library') renderLibraryScene(pal);
+      else if (scene === 'platform') renderPlatformScene(pal);
+      else if (scene === 'balcony') renderBalconyScene(pal);
+      else if (scene === 'busstop') renderBusStopScene(pal);
+      else if (scene === 'room') renderRoomScene(pal);
+      else if (scene === 'rooftop') renderRooftopScene(pal);
+      else if (scene === 'train') renderTrainScene(pal);
+      else if (scene === 'kos') renderKosScene(pal);
+      else if (scene === 'alley') renderAlleyScene(pal);
+      else if (scene === 'lighthouse') renderLighthouseScene(pal);
+      else if (scene === 'pier') renderPierScene(pal);
+      else if (scene === 'forest') renderForestScene(pal);
+      else renderLakeScene(pal);
+
+      renderPixelRainOverlay(pal, scene);
+
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+
+      if (cameraSway.checked && !isExportingPng) {
+        const breathe = Math.sin(frame * 0.014);
+        const zoom = 1.034 + breathe * 0.012;
+        const panX = Math.sin(frame * 0.011) * 6.5 + Math.sin(frame * 0.023) * 1.5;
+        const panY = Math.cos(frame * 0.014) * 6.5 + Math.sin(frame * 0.019) * 1.5;
+
+        ctx.translate(W / 2 + panX, H / 2 + panY);
+        ctx.scale(zoom, zoom);
+        ctx.drawImage(pCanvas, 0, vp.srcY, PW, vp.srcH, -W / 2, -H / 2, W, H);
+      } else {
+        ctx.drawImage(pCanvas, 0, vp.srcY, PW, vp.srcH, 0, 0, W, H);
+      }
+
+      ctx.restore();
+
+      // Efek Film Grain & Debu Cahaya Tipis
+      if (filmGrain.checked) {
+        const tile = grainTiles[Math.floor(frame / 3) % grainTiles.length];
+        ctx.save();
+        for (let gx = 0; gx < W; gx += 180) {
+          for (let gy = 0; gy < H; gy += 320) {
+            ctx.drawImage(tile, gx, gy);
+          }
+        }
+
+        const rgb = hexToRgb(pal.moonReflect);
+        dustMotes.forEach(m => {
+          const alpha = 0.07 + (Math.sin(frame * m.speed + m.phase) + 1) * 0.07;
+          ctx.fillStyle = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (!isExportingPng) {
+            m.x += m.vx + Math.sin(frame * 0.015 + m.phase) * 0.18;
+            m.y += m.vy;
+            if (m.y < -10) {
+              m.y = H + 10;
+              m.x = Math.random() * W;
+            }
+            if (m.x < -10) m.x = W + 10;
+            if (m.x > W + 10) m.x = -10;
+          }
+        });
+        ctx.restore();
+      }
+
+      // Overlay gelap & vignette tepi
+      const darkRatio = parseInt(darknessSlider.value, 10) / 100;
+      if (darkRatio > 0) {
+        const centerAlpha = Math.max(0, (darkRatio - 0.15) * 0.78);
+        const edgeAlpha = Math.min(0.95, darkRatio * 1.32);
+
+        const outerRadius = Math.max(W, H) * 0.76;
+        const vig = ctx.createRadialGradient(W / 2, H / 2, W * 0.24, W / 2, H / 2, outerRadius);
+        vig.addColorStop(0, `rgba(0, 0, 0, ${centerAlpha.toFixed(3)})`);
+        vig.addColorStop(1, `rgba(0, 0, 0, ${edgeAlpha.toFixed(3)})`);
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    // --- Parser Teks Kaya (*kata* -> Accent Highlight) & Pembungkus Baris ---
+    function buildRichWrappedLines(rawText, maxWidth) {
+      const paragraphs = rawText.split('\n');
+      const wrappedLines = [];
+
+      paragraphs.forEach(p => {
+        if (p.trim() === '') {
+          wrappedLines.push([]);
+          return;
+        }
+
+        const parts = p.split(/(\*[^*]+\*)/g).filter(Boolean);
+        const wordTokens = [];
+
+        parts.forEach(part => {
+          const isHighlight = part.startsWith('*') && part.endsWith('*') && part.length > 2;
+          const cleanPart = isHighlight ? part.slice(1, -1) : part;
+          const subWords = cleanPart.split(' ');
+          subWords.forEach((w, idx) => {
+            if (w !== '') {
+              wordTokens.push({ text: w, highlight: isHighlight });
+            }
+            if (idx < subWords.length - 1) {
+              wordTokens.push({ text: ' ', highlight: isHighlight, isSpace: true });
+            }
+          });
+        });
+
+        let currentLine = [];
+        let currentWidth = 0;
+
+        wordTokens.forEach(tok => {
+          const tokW = ctx.measureText(tok.text).width;
+          if (tok.isSpace && currentLine.length === 0) return;
+
+          if (!tok.isSpace && currentLine.length > 0 && currentWidth + tokW > maxWidth) {
+            if (currentLine[currentLine.length - 1].isSpace) {
+              currentLine.pop();
+            }
+            wrappedLines.push(currentLine);
+            currentLine = [{ text: tok.text, highlight: tok.highlight, width: tokW }];
+            currentWidth = tokW;
+          } else {
+            currentLine.push({ text: tok.text, highlight: tok.highlight, width: tokW, isSpace: tok.isSpace });
+            currentWidth += tokW;
+          }
+        });
+
+        if (currentLine.length > 0) {
+          if (currentLine[currentLine.length - 1].isSpace) {
+            currentLine.pop();
+          }
+          wrappedLines.push(currentLine);
+        }
+      });
+
+      return wrappedLines;
+    }
+
+    // --- Gambar Garis Pemisah, Teks Kata-Kata & Watermark Nama Akun ---
+    function drawQuoteText() {
+      const text = showText.checked ? quoteInput.value.trim() : '';
+      const watermark = watermarkInput.value.trim();
+      const hasDivider = showDivider.checked;
+      if (!text && !watermark && !hasDivider) return;
+
+      const pal = palettes[paletteSelect.value] || palettes.navy;
+      const accentRgb = hexToRgb(pal.accentGlow);
+      const isMono = fontSelect.value === 'mono';
+      const isLeft = alignSelect.value === 'left';
+      const isReelsRatio = aspectSelect.value === '9:16';
+      const baseFontSize = parseInt(fontSizeSlider.value, 10);
+      const posYRatio = parseInt(posYSlider.value, 10) / 100;
+      const lineSpacingMult = parseFloat(lineSpacingSlider.value);
+      const animMode = isExportingPng ? 'none' : textAnimSelect.value;
+      const durationSec = parseInt(durationSelect.value, 10);
+
+      const anchorX = isLeft ? (isReelsRatio ? 116 : 110) : W / 2;
+      const maxWidth = isLeft
+        ? (isReelsRatio ? 772 : W - 220)
+        : (isReelsRatio ? W * 0.76 : W * 0.80);
+
+      const elapsed = (performance.now() - animStartTime) / 1000;
+      const staggerDelay = 0.5;
+      const lineFadeDuration = 0.9;
+
+      let loopOutAlpha = 1;
+      if (!isExportingPng && loopFadeOut.checked && (isRecording || previewLoopOnce)) {
+        const fadeStart = durationSec - 1.0;
+        if (elapsed > fadeStart) {
+          const tOut = Math.max(0, Math.min(1, (elapsed - fadeStart) / 1.0));
+          const easedOut = tOut * tOut * (3 - 2 * tOut);
+          loopOutAlpha = 1 - easedOut;
+        }
+        if (!isRecording && previewLoopOnce && elapsed >= durationSec + 0.15) {
+          previewLoopOnce = false;
+        }
+      }
+
+      if (loopOutAlpha <= 0.005) return;
+
+      ctx.save();
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+      ctx.shadowBlur = 18;
+
+      let lines = [];
+      const lineHeight = Math.round(baseFontSize * lineSpacingMult);
+
+      if (text) {
+        ctx.font = isMono
+          ? `500 ${baseFontSize}px "Courier New", Consolas, monospace`
+          : `500 ${baseFontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+
+        lines = buildRichWrappedLines(text, maxWidth);
+      }
+
+      const totalHeight = lines.length * lineHeight;
+      const startY = (H * posYRatio) - (totalHeight / 2) + (lineHeight / 2);
+
+      // Render aksen garis pemisah horizontal tipis di atas teks
+      if (hasDivider) {
+        let divAlpha = 0.65 * loopOutAlpha;
+        let divScale = 1;
+
+        if (animMode !== 'none') {
+          const progress = Math.max(0, Math.min(1, elapsed / (lineFadeDuration * 0.85)));
+          const eased = progress * progress * (3 - 2 * progress);
+          divAlpha *= eased;
+          divScale = 0.35 + 0.65 * eased;
+        }
+
+        if (divAlpha > 0.005) {
+          const fullDivW = Math.round(baseFontSize * 1.65);
+          const drawDivW = Math.round(fullDivW * divScale);
+          const divH = 2;
+
+          const topAnchorY = lines.length > 0
+            ? startY - (baseFontSize * 0.45) - Math.round(baseFontSize * 0.52)
+            : (H * posYRatio) - Math.round(baseFontSize * 0.65);
+
+          const divX = isLeft ? anchorX : anchorX - (drawDivW / 2);
+
+          ctx.save();
+          ctx.globalAlpha = divAlpha;
+          ctx.fillStyle = pal.moon;
+          ctx.fillRect(divX, topAnchorY, drawDivW, divH);
+          ctx.restore();
+        }
+      }
+
+      // Hitung total karakter jika mode Typewriter aktif
+      let totalChars = 0;
+      if (animMode === 'typewriter') {
+        lines.forEach(line => {
+          line.forEach(seg => {
+            totalChars += seg.text.length;
+          });
+        });
+      }
+      const typingDuration = Math.min(Math.max(1.8, durationSec - 2.2), Math.max(1.8, totalChars * 0.042));
+      const charsToShow = animMode === 'typewriter'
+        ? Math.floor(Math.min(1, elapsed / typingDuration) * totalChars)
+        : Infinity;
+
+      // Render baris kutipan dengan dukungan *highlight* & animasi
+      ctx.textAlign = 'left';
+      let renderedChars = 0;
+
+      lines.forEach((line, idx) => {
+        if (line.length === 0) return;
+
+        let lineAlpha = 0.95 * loopOutAlpha;
+        let offsetY = 0;
+
+        if (animMode === 'stagger') {
+          const lineStart = idx * staggerDelay;
+          const progress = Math.max(0, Math.min(1, (elapsed - lineStart) / lineFadeDuration));
+          const eased = progress * progress * (3 - 2 * progress);
+
+          lineAlpha *= eased;
+          offsetY = (1 - eased) * 10;
+        }
+
+        if (lineAlpha <= 0.005) return;
+
+        const totalLineWidth = line.reduce((acc, seg) => acc + seg.width, 0);
+        let drawX = isLeft ? anchorX : anchorX - (totalLineWidth / 2);
+        const drawY = startY + idx * lineHeight + offsetY;
+
+        line.forEach(seg => {
+          if (animMode === 'typewriter' && renderedChars >= charsToShow) return;
+
+          let visibleStr = seg.text;
+          let drawCursorAfter = false;
+
+          if (animMode === 'typewriter') {
+            const remaining = charsToShow - renderedChars;
+            if (remaining < seg.text.length) {
+              visibleStr = seg.text.slice(0, remaining);
+              drawCursorAfter = true;
+            }
+          }
+
+          renderedChars += seg.text.length;
+
+          if (visibleStr.length > 0) {
+            ctx.fillStyle = seg.highlight
+              ? `rgba(${accentRgb.r}, ${accentRgb.g}, ${accentRgb.b}, ${lineAlpha})`
+              : `rgba(244, 246, 250, ${lineAlpha})`;
+
+            ctx.fillText(visibleStr, drawX, drawY);
+            const drawnW = ctx.measureText(visibleStr).width;
+            drawX += drawnW;
+
+            if (drawCursorAfter && elapsed < typingDuration + 0.4) {
+              ctx.fillStyle = `rgba(${accentRgb.r}, ${accentRgb.g}, ${accentRgb.b}, ${lineAlpha})`;
+              ctx.fillRect(drawX + 4, drawY - baseFontSize * 0.42, 3, baseFontSize * 0.84);
+            }
+          }
+        });
+      });
+
+      // Render watermark nama akun tipis di bawah baris terakhir
+      if (watermark) {
+        let wmAlpha = 0.58 * loopOutAlpha;
+        let wmOffsetY = 0;
+
+        if (animMode === 'stagger') {
+          const wmStart = lines.length * staggerDelay;
+          const progress = Math.max(0, Math.min(1, (elapsed - wmStart) / lineFadeDuration));
+          const eased = progress * progress * (3 - 2 * progress);
+          wmAlpha *= eased;
+          wmOffsetY = (1 - eased) * 8;
+        } else if (animMode === 'typewriter') {
+          const wmStart = typingDuration * 0.85;
+          const progress = Math.max(0, Math.min(1, (elapsed - wmStart) / 0.7));
+          wmAlpha *= progress;
+        }
+
+        if (wmAlpha > 0.005) {
+          const wmFontSize = Math.max(18, Math.round(baseFontSize * 0.62));
+          const lastLineCenterY = startY + (lines.length - 1) * lineHeight;
+
+          ctx.textAlign = isLeft ? 'left' : 'center';
+          ctx.font = isMono
+            ? `400 ${wmFontSize}px "Courier New", Consolas, monospace`
+            : `400 ${wmFontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          ctx.fillStyle = `rgba(220, 226, 236, ${wmAlpha})`;
+
+          const wmY = lines.length > 0
+            ? lastLineCenterY + Math.round(baseFontSize * 1.48) + wmOffsetY
+            : (H * posYRatio) + wmOffsetY;
+
+          ctx.fillText(watermark, anchorX, wmY);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // --- Garis Bantu Safe Zone Instagram Sesuai Rasio (Hanya Pratinjau) ---
+    function drawSafeZoneOverlay() {
+      if (!safeZone.checked || isRecording || isExportingPng) return;
+
+      const aspect = aspectSelect.value;
+      ctx.save();
+      ctx.setLineDash([14, 10]);
+      ctx.lineWidth = 3;
+      ctx.textAlign = 'left';
+
+      if (aspect === '9:16') {
+        ctx.fillStyle = 'rgba(235, 87, 87, 0.14)';
+        ctx.fillRect(0, 0, W, 220);
+        ctx.fillRect(905, 1040, 175, 480);
+        ctx.fillRect(0, 1520, W, 400);
+
+        ctx.strokeStyle = 'rgba(130, 220, 170, 0.78)';
+        ctx.strokeRect(64, 224, 836, 1292);
+
+        ctx.setLineDash([]);
+        ctx.font = '600 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillStyle = 'rgba(130, 220, 170, 0.92)';
+        ctx.fillText('SAFE ZONE REELS 9:16 (GARIS TIDAK IKUT TEREKAM)', 84, 260);
+
+        ctx.font = '500 21px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillStyle = 'rgba(255, 160, 160, 0.85)';
+        ctx.fillText('AREA TOMBOL UI KANAN', 918, 1280);
+        ctx.fillText('AREA CAPTION & AUDIO BAWAH INSTAGRAM', 84, 1565);
+      } else if (aspect === '4:5') {
+        ctx.strokeStyle = 'rgba(130, 220, 170, 0.78)';
+        ctx.strokeRect(64, 64, W - 128, H - 128);
+
+        ctx.fillStyle = 'rgba(235, 180, 87, 0.08)';
+        ctx.fillRect(0, 0, W, 135);
+        ctx.fillRect(0, 1215, W, 135);
+
+        ctx.strokeStyle = 'rgba(235, 180, 87, 0.65)';
+        ctx.strokeRect(2, 135, W - 4, 1080);
+
+        ctx.setLineDash([]);
+        ctx.font = '600 23px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillStyle = 'rgba(130, 220, 170, 0.92)';
+        ctx.fillText('SAFE ZONE FEED 4:5 (GARIS TIDAK IKUT TEREKAM)', 84, 105);
+
+        ctx.font = '500 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillStyle = 'rgba(245, 200, 120, 0.88)';
+        ctx.fillText('BATAS POTONGAN GRID PROFIL 1:1', 84, 172);
+      } else {
+        ctx.strokeStyle = 'rgba(130, 220, 170, 0.78)';
+        ctx.strokeRect(64, 64, W - 128, H - 128);
+
+        ctx.setLineDash([]);
+        ctx.font = '600 23px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillStyle = 'rgba(130, 220, 170, 0.92)';
+        ctx.fillText('SAFE ZONE FEED 1:1 (GARIS TIDAK IKUT TEREKAM)', 84, 105);
+      }
+
+      ctx.restore();
+    }
+
+    function resetTextAnimation(withLoopPreview = false) {
+      animStartTime = performance.now();
+      previewLoopOnce = withLoopPreview;
+    }
+
+    [paletteSelect, fontSelect, textAnimSelect, showDivider].forEach(el => {
+      el.addEventListener('change', () => {
+        activePresetKey = null;
+        refreshPresetButtons();
+        resetTextAnimation(false);
+        saveSettings();
+      });
+    });
+
+    [sceneSelect, alignSelect].forEach(el => {
+      el.addEventListener('change', () => {
+        resetTextAnimation(false);
+        saveSettings();
+      });
+    });
+
+    [cameraSway, filmGrain, loopFadeOut].forEach(el => {
+      el.addEventListener('change', () => {
+        activePresetKey = null;
+        refreshPresetButtons();
+        previewLoopOnce = false;
+        saveSettings();
+      });
+    });
+
+    [pixelRain, showText, safeZone, durationSelect].forEach(el => {
+      el.addEventListener('change', () => {
+        previewLoopOnce = false;
+        saveSettings();
+      });
+    });
+
+    [quoteInput, watermarkInput].forEach(el => {
+      el.addEventListener('input', () => {
+        previewLoopOnce = false;
+        saveSettings();
+      });
+    });
+
+    replayBtn.addEventListener('click', () => {
+      resetTextAnimation(true);
+    });
+
+    // --- Unduh Gambar Cover PNG Sesuai Rasio Terpilih ---
+    pngBtn.addEventListener('click', () => {
+      isExportingPng = true;
+      renderPixelScene();
+      drawQuoteText();
+
+      const cfg = ASPECT_CONFIGS[aspectSelect.value] || ASPECT_CONFIGS['9:16'];
+      const dataUrl = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `cover-pixel-${sceneSelect.value}-${paletteSelect.value}-${cfg.fileTag}.png`;
+      a.click();
+
+      isExportingPng = false;
+    });
+
+    function animate() {
+      frame++;
+      renderPixelScene();
+      drawQuoteText();
+      drawSafeZoneOverlay();
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+
+    // --- Rekam & Unduh Video (MP4 Jika Didukung, Fallback WebM) ---
+    recordBtn.addEventListener('click', () => {
+      resetTextAnimation(false);
+      isRecording = true;
+      const durationSec = parseInt(durationSelect.value, 10);
+      const cfg = ASPECT_CONFIGS[aspectSelect.value] || ASPECT_CONFIGS['9:16'];
+
+      const videoStream = canvas.captureStream(30);
+      const tracks = [...videoStream.getVideoTracks()];
+      let hasAudioTrack = false;
+
+      if (rainAudio.checked) {
+        updateRainAudioState();
+        if (audioDestNode && audioDestNode.stream.getAudioTracks().length > 0) {
+          tracks.push(...audioDestNode.stream.getAudioTracks());
+          hasAudioTrack = true;
+        }
+      }
+
+      const profile = getRecorderProfile(hasAudioTrack);
+      const combinedStream = new MediaStream(tracks);
+      const recorderOptions = { videoBitsPerSecond: 8000000 };
+      if (profile.mimeType) {
+        recorderOptions.mimeType = profile.mimeType;
+      }
+
+      const recorder = new MediaRecorder(combinedStream, recorderOptions);
+      const chunks = [];
+
+      recorder.ondataavailable = e => {
+        if (e.data.size > 0) chunks.push(e.data);
+      };
+
+      recorder.onstop = () => {
+        isRecording = false;
+        const resolvedMime = recorder.mimeType || profile.mimeType || 'video/webm';
+        const resolvedExt = resolvedMime.includes('mp4') ? 'mp4' : profile.ext;
+        const blob = new Blob(chunks, { type: resolvedMime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `broll-pixel-${sceneSelect.value}-${paletteSelect.value}-${cfg.fileTag}.${resolvedExt}`;
+        a.click();
+        URL.revokeObjectURL(url);
+
+        recordBtn.disabled = false;
+        updateCodecUiHint();
+      };
+
+      recorder.start();
+      recordBtn.disabled = true;
+
+      let secondsLeft = durationSec;
+      recordBtn.textContent = `Merekam ${profile.label}... (${secondsLeft}d)`;
+
+      const timer = setInterval(() => {
+        secondsLeft--;
+        if (secondsLeft > 0) {
+          recordBtn.textContent = `Merekam ${profile.label}... (${secondsLeft}d)`;
+        } else {
+          clearInterval(timer);
+          recorder.stop();
+        }
+      }, 1000);
+    });
+  </script>
+</body>
+</html>
